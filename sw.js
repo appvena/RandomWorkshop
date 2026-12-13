@@ -1,5 +1,5 @@
 // Service worker — Random Workshop · Copyright © SRISP 2026
-const CACHE = 'randomworkshop-v2.10.1';
+const CACHE = 'randomworkshop-v3.0.1';
 const SHELL = [
   './', './index.html', './booking.html', './style.css', './app.js', './db.js', './util.js', './pwa.js',
   './booking.js', './firebase-config.js', './theme.js', './guide.js', './receipt.js', './kuitansi.html', './kuitansi.js',

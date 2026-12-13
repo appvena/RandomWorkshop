@@ -17,7 +17,7 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
     function isSuper() {
-      return signedIn() && request.auth.token.email == 'GANTI-EMAIL-MANAGEMENT@gmail.com' // ← WAJIB diganti, sama dengan SUPERADMIN_EMAIL
+      return signedIn() && request.auth.token.email == 'saidauliaakbar@gmail.com' // email Management — harus sama dengan SUPERADMIN_EMAIL
         && request.auth.token.firebase.sign_in_provider == 'password';
     }
     function hasStaff() { return signedIn() && exists(/databases/$(database)/documents/staff/$(request.auth.uid)); }

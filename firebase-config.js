@@ -16,10 +16,9 @@ export const firebaseConfig = {
 
 // Email akun Management / pemilik (login lewat tombol "Management" di pojok kanan atas,
 // cukup dengan kata sandi).
-// WAJIB DIGANTI dengan email pemilik bengkel, dan HARUS SAMA dengan email di fungsi
-// isSuper() pada file firestore.rules. Buat juga akun dengan email ini di
-// Firebase Console › Authentication › Users › Add user.
-export const SUPERADMIN_EMAIL = "GANTI-EMAIL-MANAGEMENT@gmail.com";
+// HARUS SAMA dengan email di fungsi isSuper() pada file firestore.rules.
+// Akun dengan email ini dibuat di Firebase Console › Authentication › Users › Add user.
+export const SUPERADMIN_EMAIL = "saidauliaakbar@gmail.com";
 
 // ---- Opsional (lihat README) ----
 // Kunci situs reCAPTCHA v3 untuk Firebase App Check (anti-spam). Kosongkan untuk menonaktifkan.

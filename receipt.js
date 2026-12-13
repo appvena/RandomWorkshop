@@ -91,17 +91,18 @@ const vehInfo = (r) => (r.jenis === 'jual'
   : [['No. Polisi', r.nopol || '-'], ['Kendaraan', r.kendaraan || '-'], ['No. Mesin', r.noMesin || '-'], ['Kilometer', r.km ? num(r.km) + ' km' : '-'], ['Mekanik', r.mechanicNama || '-']]);
 const amt = (n) => rp(n) + ',-';
 
-// Cap LUNAS bulat (SVG) — teks melingkar nama bengkel & tanggal
-export function stampSvg(nama, iso, size = 92) {
-  const top = String(nama || '').toUpperCase().slice(0, 26), bot = '★ ' + (iso ? new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '') + ' ★';
-  return `<svg class="rk-stamp" viewBox="0 0 100 100" width="${size}" height="${size}" aria-label="Cap LUNAS">
-    <defs><path id="rkTop" d="M 16 50 A 34 34 0 0 1 84 50"/><path id="rkBot" d="M 14 50 A 36 36 0 0 0 86 50"/></defs>
-    <g fill="none" stroke="currentColor"><circle cx="50" cy="50" r="47" stroke-width="2.6"/><circle cx="50" cy="50" r="42.5" stroke-width=".9"/><circle cx="50" cy="50" r="26" stroke-width=".9"/></g>
-    <g fill="currentColor" font-family="Arial, Helvetica, sans-serif" font-weight="700">
-      <text font-size="8.2" letter-spacing=".6"><textPath href="#rkTop" startOffset="50%" text-anchor="middle">${esc(top)}</textPath></text>
-      <text font-size="6.6" letter-spacing=".4"><textPath href="#rkBot" startOffset="50%" text-anchor="middle">${esc(bot)}</textPath></text>
-      <rect x="9" y="41" width="82" height="18" fill="#fff" stroke="currentColor" stroke-width="1.4"/>
-      <text x="50" y="55.2" font-size="14.5" font-weight="900" text-anchor="middle" letter-spacing="2.2">LUNAS</text>
+// Cap PAID / LUNAS model plakat persegi bersudut potong (SVG)
+export function stampSvg(nama, iso) {
+  const tgl = iso ? new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '.') : '';
+  const oct = (x, y, w, h, c) => `${x + c},${y} ${x + w - c},${y} ${x + w},${y + c} ${x + w},${y + h - c} ${x + w - c},${y + h} ${x + c},${y + h} ${x},${y + h - c} ${x},${y + c}`;
+  return `<svg class="rk-stamp" viewBox="0 0 150 62" aria-label="Cap LUNAS / PAID">
+    <g fill="none" stroke="currentColor"><polygon points="${oct(2, 2, 146, 58, 8)}" stroke-width="3.2"/><polygon points="${oct(6.5, 6.5, 137, 49, 5.5)}" stroke-width="1"/></g>
+    <g fill="currentColor" font-family="Arial, Helvetica, sans-serif">
+      <text x="75" y="17" font-size="7" font-weight="700" letter-spacing="2.2" text-anchor="middle">${esc(String(nama || '').toUpperCase().slice(0, 24))}</text>
+      <path d="M20 30 l6 6 l11 -13" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="square"/>
+      <text x="86" y="39" font-size="23" font-weight="900" letter-spacing="3" text-anchor="middle">LUNAS</text>
+      <rect x="13" y="43.5" width="124" height="11.5"/>
+      <text x="75" y="51.9" font-size="7" font-weight="700" letter-spacing="1.6" text-anchor="middle" fill="#fff">PAID · ${esc(tgl)}</text>
     </g></svg>`;
 }
 
@@ -182,7 +183,7 @@ export async function receiptPDF(r, url) {
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'mm', format: 'a5', orientation: 'landscape' });
   const W = 210, H = 148, M = 10, R = W - M, CW = R - M;
-  const INK = [17, 17, 19], GREY = [80, 80, 86], LINE = [150, 150, 155], YEL = [255, 232, 0], PALE = [255, 250, 214], STAMP = [29, 58, 138];
+  const INK = [17, 17, 19], GREY = [80, 80, 86], LINE = [150, 150, 155], YEL = [255, 232, 0], PALE = [255, 250, 214], STAMP = [20, 112, 56];
   const b = r.bengkel || {};
   const jual = r.jenis === 'jual';
   const kasir = showName(r.kasir) || '';
@@ -359,7 +360,7 @@ export async function receiptPDF(r, url) {
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8.2); doc.setTextColor(...INK);
   doc.text(t([b.kota, fmtTgl(r.tanggal)].filter(Boolean).join(', ')), sx, y + 1.5, { align: 'center' });
   doc.text('Penerima,', sx, y + 5.2, { align: 'center' });
-  drawStamp(doc, sx + 10, y + 16.2, 9.6, STAMP, b.nama, r.tanggal);
+  await drawStamp(doc, sx + 8, y + 14.2, 34, STAMP, b.nama, r.tanggal);
   doc.setFont('helvetica', 'bold'); doc.setFontSize(8.6); doc.setTextColor(...INK);
   const kn = t(kasir || '....................');
   doc.text(kn, sx, y + 23.6, { align: 'center' });
@@ -372,40 +373,30 @@ export async function receiptPDF(r, url) {
   return doc.output('blob');
 }
 
-// Cap LUNAS bulat di PDF: cincin ganda, nama bengkel melingkar, tanggal, kotak LUNAS (miring)
-function drawStamp(doc, cx, cy, r, color, nama, iso) {
-  const rot = -14 * Math.PI / 180;
-  const P = (x, y) => [cx + x * Math.cos(rot) - y * Math.sin(rot), cy + x * Math.sin(rot) + y * Math.cos(rot)];
-  doc.setGState(new doc.GState({ opacity: 0.85 }));
-  doc.setDrawColor(...color); doc.setTextColor(...color); doc.setFillColor(255, 255, 255);
-  doc.setLineWidth(0.6); doc.circle(cx, cy, r);
-  doc.setLineWidth(0.2); doc.circle(cx, cy, r * 0.9); doc.circle(cx, cy, r * 0.55);
-  const arc = (text, rad, fs, topSide) => {
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(fs);
-    const ws = [...text].map((ch) => doc.getTextWidth(ch) + 0.18);
-    const tot = ws.reduce((a, b) => a + b, 0);
-    let ang = (topSide ? -1 : 1) * (tot / rad) / 2;
-    [...text].forEach((ch, i) => {
-      const mid = ang + (topSide ? 1 : -1) * ws[i] / rad / 2;
-      const a = (topSide ? -Math.PI / 2 : Math.PI / 2) + mid;
-      const [px, py] = P(Math.cos(a) * rad, Math.sin(a) * rad);
-      const deg = -((a + (topSide ? Math.PI / 2 : -Math.PI / 2)) * 180 / Math.PI) - (rot * 180 / Math.PI);
-      doc.text(ch, px, py, { angle: deg, align: 'center', baseline: 'middle' });
-      ang += (topSide ? 1 : -1) * ws[i] / rad;
-    });
-  };
-  arc(t(String(nama || '').toUpperCase().slice(0, 24)), r * 0.74, 4.5, true);
-  arc(t('* ' + (iso ? new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '') + ' *'), r * 0.74, 4.2, false);
-  // kotak LUNAS diputar
-  const bw = r * 1.75, bh = r * 0.42;
-  const pts = [[-bw / 2, -bh / 2], [bw / 2, -bh / 2], [bw / 2, bh / 2], [-bw / 2, bh / 2]].map(([x, y]) => P(x, y));
-  doc.setLineWidth(0.45); doc.setFillColor(255, 255, 255);
-  doc.lines(pts.slice(1).map((p, i) => [p[0] - pts[i][0], p[1] - pts[i][1]]).concat([[pts[0][0] - pts[3][0], pts[0][1] - pts[3][1]]]), pts[0][0], pts[0][1], [1, 1], 'FD', true);
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5);
-  const lw = doc.getTextWidth('LUNAS') + 0.9 * 4;
-  const [lx, ly] = P(-lw / 2, 1.3);
-  doc.text('LUNAS', lx, ly, { angle: -rot * 180 / Math.PI, charSpace: 0.9 });
-  doc.setGState(new doc.GState({ opacity: 1 }));
+// Cap PAID / LUNAS di PDF: desain SVG yang sama dengan versi cetak, dirender ke gambar (miring 8°)
+async function stampPng(nama, iso, rgb) {
+  const color = `rgb(${rgb.join(',')})`;
+  const svg = stampSvg(nama, iso).replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="372" style="color:${color}" `);
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await img.decode();
+  const a = -8 * Math.PI / 180, W = 960, H = 520;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  g.translate(W / 2, H / 2); g.rotate(a); g.globalAlpha = 0.9; g.drawImage(img, -450, -186, 900, 372);
+  return cv.toDataURL('image/png');
+}
+async function drawStamp(doc, cx, cy, w, color, nama, iso) {
+  try {
+    const png = await stampPng(nama, iso, color);
+    const ww = w * 960 / 900, hh = ww * 520 / 960;
+    doc.addImage(png, 'PNG', cx - ww / 2, cy - hh / 2, ww, hh, 'stamp', 'FAST');
+  } catch (e) {
+    // cadangan bila browser tidak bisa merender SVG: teks LUNAS dalam kotak
+    doc.setDrawColor(...color); doc.setTextColor(...color); doc.setLineWidth(0.6);
+    doc.rect(cx - w / 2, cy - w * 0.2, w, w * 0.4);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.text('LUNAS / PAID', cx, cy + 1.8, { align: 'center' });
+  }
 }
 
 export const receiptFileName = (r) => `Kuitansi-${r.receiptNo}-${String(r.nopol || '').replace(/\s+/g, '')}.pdf`;

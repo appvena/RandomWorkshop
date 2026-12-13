@@ -1,6 +1,11 @@
 // Riwayat versi — Random Workshop · Copyright © SRISP 2026
-export const VERSION = '3.0.0';
+export const VERSION = '3.0.1';
 export const CHANGELOG = [
+  { v: '3.0.1', d: '14 Des 2026', items: [
+    'Halaman depan: latar animasi roda gigi berputar (pengganti speedometer), grid cetak biru & pita hazard kuning-hitam',
+    'Cap kuitansi baru: plakat LUNAS / PAID bersudut potong dengan tanggal bayar',
+    'Akun Management: saidauliaakbar@gmail.com',
+  ] },
   { v: '3.0.0', d: '14 Des 2026', items: [
     'Identitas baru: Random Workshop — logo, ikon aplikasi, warna kuning-hitam, domain randomworkshop.web.id',
     'Cek Status Servis untuk konsumen: cukup masukkan No. HP & No. Polisi, status servis tampil realtime',

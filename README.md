@@ -9,17 +9,16 @@ Hosting: **GitHub Pages** (atau Firebase Hosting) · Database & login: **Firebas
 
 ---
 
-## ⚠️ WAJIB sebelum dipakai: atur email Management
+## ⚠️ WAJIB sebelum dipakai: siapkan akun Management
 
 Project Firebase `randomworkshop-7a042` masih baru, jadi akun pemilik harus dibuat dulu:
 
 1. Firebase Console › **Authentication › Sign-in method** → aktifkan **Email/Password**.
-2. **Authentication › Users › Add user** → isi email pemilik bengkel + kata sandi.
-3. Buka **`firebase-config.js`** → ganti `GANTI-EMAIL-MANAGEMENT@gmail.com` pada `SUPERADMIN_EMAIL` dengan email tersebut.
-4. Buka **`firestore.rules`** → ganti email yang sama di fungsi `isSuper()` (baris yang bertanda `← WAJIB diganti`).
-5. **Firestore Database** → *Create database* (lokasi `asia-southeast2` Jakarta) → tab **Rules** → tempel seluruh isi `firestore.rules` → **Publish**.
-6. Upload semua file ke GitHub (langkah 1 di bawah), buka aplikasi, tekan **MANAGEMENT**, masukkan kata sandi.
-7. Masuk **Pengaturan › Profil Bengkel** → isi nama, alamat, No. WA, **kota** (dipakai di tanggal kuitansi), jam buka, catatan nota.
+2. **Authentication › Users › Add user** → email **saidauliaakbar@gmail.com** + kata sandi Management.
+3. Email ini sudah terpasang di `firebase-config.js` (`SUPERADMIN_EMAIL`) dan `firestore.rules` (fungsi `isSuper()`). Bila kelak diganti, ubah di kedua file.
+4. **Firestore Database** → *Create database* (lokasi `asia-southeast2` Jakarta) → tab **Rules** → tempel seluruh isi `firestore.rules` → **Publish**.
+5. Upload semua file ke GitHub (langkah 1 di bawah), buka aplikasi, tekan **MANAGEMENT**, masukkan kata sandi.
+6. Masuk **Pengaturan › Profil Bengkel** → isi nama, alamat, No. WA, **kota** (dipakai di tanggal kuitansi), jam buka, catatan nota.
 
 ---
 
@@ -87,7 +86,7 @@ Propagasi DNS biasanya beberapa menit sampai 24 jam.
 
 | Siapa | Cara masuk |
 |---|---|
-| **Management** (pemilik) | Tombol **MANAGEMENT** di pojok kanan atas → cukup ketik **kata sandi** akun `GANTI-EMAIL-MANAGEMENT@gmail.com` |
+| **Management** (pemilik) | Tombol **MANAGEMENT** di pojok kanan atas → cukup ketik **kata sandi** akun `saidauliaakbar@gmail.com` |
 | **Admin / Kasir** | Form **Masuk** di halaman depan, akun dibuat di Pengaturan › Staf & Hak Akses |
 | **Mekanik** | Form **Masuk** di halaman depan, akun dibuat di menu **Mekanik › Login** |
 
