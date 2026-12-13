@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Booking Servis Online · Random Workshop</title>
+  <meta name="description" content="Booking servis sepeda motor online di Random Workshop. Pilih jadwal, datang tanpa antre lama.">
+  <meta name="theme-color" content="#0a0a0b">
+  <meta name="copyright" content="Copyright © SRISP 2026">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('as_theme')||'dark'}catch(e){}</script>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="public">
+  <header class="login-top">
+    <a href="index.html"><img src="logo-dark.png" data-logo alt="Random Workshop" class="login-logo"></a>
+    <div class="login-top-actions">
+        <button type="button" class="icon-btn theme-btn" data-theme-toggle aria-label="Mode terang/gelap" title="Mode terang / gelap"><svg class="i sun" viewBox="0 0 24 24"><path d="M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z M12 1v2 M12 21v2 M4.22 4.22l1.42 1.42 M18.36 18.36l1.42 1.42 M1 12h2 M21 12h2 M4.22 19.78l1.42-1.42 M18.36 5.64l1.42-1.42"/></svg><svg class="i moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button><a href="cek-servis.html" class="top-link">Cek Status Servis</a><a href="index.html" class="top-link">Login Staf</a></div>
+  </header>
+
+  <section class="pub-hero">
+    <div class="carbon"></div>
+    <div class="speed"></div>
+    <div class="pub-hero-in">
+      <div class="kicker"><span></span>Booking Servis Online</div>
+      <h1>Datang sesuai jadwal,<br><em>tanpa antre lama.</em></h1>
+      <div id="info" class="pub-info"></div>
+    </div>
+  </section>
+
+  <main class="pub-main">
+    <form class="card pub-form" id="bf" novalidate>
+      <h2>Data Booking</h2>
+      <div class="grid-form">
+        <label class="field"><span>Nama lengkap <b class="req">*</b></span><input name="nama" required maxlength="80" autocomplete="name"></label>
+        <label class="field"><span>No. WhatsApp <b class="req">*</b></span><input name="hp" type="tel" required minlength="8" maxlength="16" placeholder="08xxxxxxxxxx" autocomplete="tel"></label>
+        <label class="field"><span>No. polisi <b class="req">*</b></span><input name="nopol" required maxlength="14" placeholder="B 1234 XYZ" class="upper"></label>
+        <label class="field"><span>Motor (merk & tipe)</span><input name="kendaraan" maxlength="60" placeholder="Honda Vario 125"></label>
+        <label class="field"><span>Tanggal <b class="req">*</b></span><input name="tanggal" type="date" required></label>
+        <label class="field"><span>Jam <b class="req">*</b></span><select name="jam" required></select></label>
+        <label class="hp-field" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+        <label class="field full"><span>Keluhan / jenis servis <b class="req">*</b></span><textarea name="keluhan" rows="3" required maxlength="500" placeholder="Contoh: servis rutin + ganti oli, rem depan bunyi"></textarea></label>
+      </div>
+      <div id="err"></div>
+      <button class="btn primary block lg" type="submit">Kirim Booking</button>
+      <p class="muted small center">Kami akan mengonfirmasi jadwal Anda melalui WhatsApp. Motor sudah di bengkel? <a href="cek-servis.html">Cek status servis</a>.</p>
+    </form>
+    <div id="done" class="card pub-done hidden"></div>
+  </main>
+
+  <footer class="login-foot"><span>Copyright © SRISP 2026 · <span data-ver></span></span><a href="index.html">Random Workshop</a></footer>
+  <script type="module" src="booking.js"></script>
+</body>
+</html>

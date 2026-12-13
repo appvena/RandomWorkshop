@@ -1,0 +1,183 @@
+rules_version = '2';
+// =============================================================
+//  Firestore Security Rules — Random Workshop v3.0
+//  Copyright © SRISP 2026
+//
+//  Peran (koleksi staff/{uid}.role):
+//   - Management (email pemilik)  : akses penuh tanpa batas
+//   - admin                       : akses penuh kecuali mengelola Management/Admin
+//   - staf  (Kasir)               : operasional harian, TANPA modal sparepart,
+//                                   tanpa ubah/hapus data master, tanpa hapus data
+//   - mekanik                     : hanya membaca data miliknya sendiri
+//  Publik (tanpa login): buat booking, baca profil bengkel, buka 1 kuitansi via ID acak,
+//  buka 1 status servis via No. HP + No. Polisi (koleksi tracking).
+// =============================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isSuper() {
+      return signedIn() && request.auth.token.email == 'GANTI-EMAIL-MANAGEMENT@gmail.com' // ← WAJIB diganti, sama dengan SUPERADMIN_EMAIL
+        && request.auth.token.firebase.sign_in_provider == 'password';
+    }
+    function hasStaff() { return signedIn() && exists(/databases/$(database)/documents/staff/$(request.auth.uid)); }
+    function me() { return get(/databases/$(database)/documents/staff/$(request.auth.uid)).data; }
+    // staf kantor (Management, Admin, Kasir)
+    function isStaff() { return isSuper() || (hasStaff() && me().role in ['superadmin', 'admin', 'staf']); }
+    function isAdmin() { return isSuper() || (hasStaff() && me().role in ['superadmin', 'admin']); }
+    function isMekanik() { return hasStaff() && me().role == 'mekanik'; }
+    function myMech() { return me().mechanicId; }
+    function onlyChanged(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    // ---- Akun & hak akses ----
+    match /staff/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isStaff());
+      allow create, update: if isSuper() || (isAdmin() && request.resource.data.role in ['staf', 'mekanik']);
+      allow delete: if isSuper() || (isAdmin() && resource.data.role in ['staf', 'mekanik']);
+    }
+
+    // ---- Profil bengkel ----
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---- Booking online ----
+    match /bookings/{id} {
+      allow create: if isStaff() || (
+        request.resource.data.keys().hasOnly(['nama','hp','nopol','kendaraan','tanggal','jam','keluhan','status','createdAt','updatedAt'])
+        && request.resource.data.keys().hasAll(['nama','hp','nopol','tanggal','jam','keluhan','status'])
+        && request.resource.data.status == 'baru'
+        && request.resource.data.nama is string && request.resource.data.nama.size() > 0 && request.resource.data.nama.size() <= 80
+        && request.resource.data.hp is string && request.resource.data.hp.size() >= 8 && request.resource.data.hp.size() <= 16
+        && request.resource.data.nopol is string && request.resource.data.nopol.size() <= 14
+        && request.resource.data.kendaraan is string && request.resource.data.kendaraan.size() <= 60
+        && request.resource.data.tanggal is string && request.resource.data.tanggal.size() == 10
+        && request.resource.data.jam is string && request.resource.data.jam.size() == 5
+        && request.resource.data.keluhan is string && request.resource.data.keluhan.size() <= 500
+      );
+      allow read, update: if isStaff();
+      allow delete: if isAdmin();
+    }
+
+    // ---- Kuitansi digital (publik hanya get by ID) ----
+    match /receipts/{id} {
+      allow get: if true;
+      allow list: if isStaff();
+      allow create, update: if isStaff();
+      allow delete: if isAdmin();
+    }
+
+    // ---- Cek Status Servis (publik) ----
+    // ID dokumen = SHA-256(No. HP + No. Polisi). Publik hanya bisa membuka 1 dokumen
+    // bila mengetahui kedua data tersebut; tidak bisa melihat daftar.
+    match /tracking/{id} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isStaff() && request.resource.data.keys().hasOnly(['v','nopol','kendaraan','noMesin','nama','orders','syncedAt','updatedAt']);
+      allow delete: if isStaff();
+    }
+
+    // ---- Work order ----
+    // Diskon (field "diskon" & "diskonItem") hanya bisa diisi Admin/Management.
+    // Kasir mengajukan lewat koleksi discountRequests, lalu disetujui Management.
+    match /orders/{id} {
+      allow read: if isStaff() || (isMekanik() && resource.data.mechanicId == myMech());
+      allow create: if isAdmin() || (isStaff()
+        && request.resource.data.get('diskon', 0) == 0
+        && request.resource.data.get('diskonItem', {}).size() == 0);
+      // Kasir tidak bisa mengubah transaksi yang sudah LUNAS (koreksi lewat persetujuan Management)
+      allow update: if isAdmin() || (isStaff()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['diskon', 'diskonItem'])
+        && (resource.data.status != 'lunas' || onlyChanged(['receiptId', 'updatedAt'])));
+      allow delete: if isAdmin();
+    }
+
+    // ---- Permintaan diskon dari kasir ----
+    match /discountRequests/{id} {
+      allow create: if isStaff() && request.resource.data.requestedBy == request.auth.uid
+        && request.resource.data.status == 'menunggu';
+      allow read: if isStaff();
+      allow update, delete: if isAdmin();
+    }
+
+    // ---- Pelanggan & kendaraan (Kasir boleh tambah/ubah, tidak boleh hapus) ----
+    match /customers/{id} { allow read, create, update: if isStaff(); allow delete: if isAdmin(); }
+    match /vehicles/{id}  { allow read, create, update: if isStaff(); allow delete: if isAdmin(); }
+
+    // ---- Sparepart: Kasir hanya boleh mengubah jumlah stok (saat servis selesai) ----
+    match /parts/{id} {
+      allow read: if isStaff();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (isStaff() && onlyChanged(['stok', 'updatedAt']));
+    }
+    // Harga modal: hanya Admin/Management
+    match /partCosts/{id} { allow read, write: if isAdmin(); }
+
+    // ---- Data master ----
+    match /services/{id}  { allow read: if isStaff(); allow write: if isAdmin(); }
+    match /mechanics/{id} {
+      allow read: if isStaff() || (isMekanik() && id == myMech());
+      allow write: if isAdmin();
+    }
+
+    // ---- Keuangan ----
+    match /expenses/{id} {
+      // Kasir hanya bisa membaca pengeluaran yang ia catat sendiri
+      allow read: if isAdmin() || (isStaff() && (resource.data.olehUid == request.auth.uid || resource.data.staffUid == request.auth.uid
+          || resource.data.dariKas == true))
+        || (isMekanik() && resource.data.mechanicId == myMech());
+      // Gaji & komisi hanya bisa dicatat Admin/Management (lewat Penggajian / Komisi Mekanik)
+      allow create: if isStaff() && request.resource.data.olehUid == request.auth.uid
+        && (isAdmin() || (!(request.resource.data.kategori in ['Gaji Karyawan', 'Komisi Mekanik'])
+            && !('staffUid' in request.resource.data) && !('mechanicId' in request.resource.data)));
+      allow update, delete: if isAdmin();
+    }
+    // ---- Jejak aktivitas: hanya bisa DITAMBAH (atas nama sendiri), dibaca Admin/Management,
+    //      tidak bisa diubah atau dihapus oleh siapa pun ----
+    match /auditLogs/{id} {
+      allow create: if (isStaff() || isMekanik()) && request.resource.data.uid == request.auth.uid;
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // ---- Token notifikasi push per perangkat ----
+    match /pushTokens/{token} {
+      allow create, update: if isStaff() && request.resource.data.uid == request.auth.uid;
+      allow delete: if isAdmin() || (isStaff() && resource.data.uid == request.auth.uid);
+      allow read: if isAdmin();
+    }
+
+    // ---- Gaji pokok (rahasia): hanya Admin/Management & karyawan yang bersangkutan ----
+    match /payroll/{id} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == id)
+        || (isMekanik() && id == 'mek_' + myMech());
+      allow write: if isAdmin();
+    }
+
+    // ---- Kas harian (laci kasir) ----
+    match /cashSessions/{id} {
+      allow read: if isStaff();
+      allow create: if isAdmin() || (isStaff() && request.resource.data.status == 'buka'
+        && request.resource.data.openedUid == request.auth.uid);
+      allow update: if isAdmin()
+        || (isStaff() && resource.data.status == 'buka' && request.resource.data.status == 'tutup'
+            && request.resource.data.closedUid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'closedAt', 'closedUid', 'closedNama', 'fisik', 'pecahan', 'setor', 'sisaLaci',
+               'catatanTutup', 'masukTunai', 'nonTunai', 'nTrx', 'keluarTunai', 'seharusnya', 'selisih', 'updatedAt']))
+        || (isStaff() && resource.data.status == 'tutup' && resource.data.closedUid == request.auth.uid
+            && onlyChanged(['catatanSelisih', 'updatedAt']));
+      allow delete: if isAdmin();
+    }
+
+    // ---- Koreksi salah input: kasir mengajukan, Management memutuskan ----
+    match /corrections/{id} {
+      allow create: if isStaff() && request.resource.data.byUid == request.auth.uid
+        && request.resource.data.status == 'menunggu';
+      allow read: if isAdmin() || (isStaff() && resource.data.byUid == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+
+    match /stockLogs/{id} { allow read, create: if isAdmin(); allow update, delete: if isAdmin(); }
+  }
+}
