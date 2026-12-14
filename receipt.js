@@ -13,6 +13,8 @@ function loadScript(src) {
   }));
 }
 export const loadLibs = () => Promise.all([loadScript('lib-jspdf.js'), loadScript('lib-qrcode.js'), loadScript('lib-barcode.js')]);
+// Untuk tampilan HTML saja cukup library QR (±55 KB); library PDF (±360 KB) dimuat saat unduh PDF
+export const loadQR = () => loadScript('lib-qrcode.js');
 
 export const showName = (n) => (/^super ?admin$/i.test(String(n || '').trim()) ? 'Management' : n);
 export const receiptUrl = (id) => new URL('kuitansi.html?k=' + encodeURIComponent(id), location.href).href;
@@ -51,7 +53,7 @@ export function buildReceipt(o, st, kasir) {
     receiptNo: 'KW' + String(o.no || '').replace(/^WO/, ''),
     orderNo: o.no, orderId: o.id || '',
     tanggal: o.paidAt || new Date().toISOString(),
-    customerNama: o.customerNama || '', nopol: o.nopol || '', kendaraan: o.kendaraan || '', km: Number(o.km) || 0, noMesin: o.noMesin || '',
+    customerNama: o.customerNama || '', hp: o.hp || '', nopol: o.nopol || '', kendaraan: o.kendaraan || '', km: Number(o.km) || 0, noMesin: o.noMesin || '',
     mechanicNama: o.mechanicNama || '', keluhan: o.keluhan || '', catatan: o.catatan || '',
     jenis: o.jenis || 'servis', items, subtotal, diskonItem, diskon: Number(o.diskon) || 0, total: Number(o.total) || 0,
     metodeBayar: o.metodeBayar || '', dibayar: Number(o.dibayar) || 0, kembali: Number(o.kembali) || 0,
@@ -88,7 +90,7 @@ export const forText = (r) => (r.jenis === 'jual'
   : `Jasa servis & sparepart sepeda motor ${r.nopol} (${r.kendaraan || '-'}), Work Order No. ${r.orderNo}`);
 const vehInfo = (r) => (r.jenis === 'jual'
   ? [['Jenis', 'Penjualan sparepart'], ['Jumlah item', String((r.items || []).length)], ['Metode bayar', r.metodeBayar || '-']]
-  : [['No. Polisi', r.nopol || '-'], ['Kendaraan', r.kendaraan || '-'], ['No. Mesin', r.noMesin || '-'], ['Kilometer', r.km ? num(r.km) + ' km' : '-'], ['Mekanik', r.mechanicNama || '-']]);
+  : [['No. Polisi', r.nopol || '-'], ['Kendaraan', r.kendaraan || '-'], ['No. HP', r.hp || '-'], ['Kilometer', r.km ? num(r.km) + ' km' : '-'], ['Mekanik', r.mechanicNama || '-']]);
 const amt = (n) => rp(n) + ',-';
 
 // Cap PAID / LUNAS model plakat persegi bersudut potong (SVG)

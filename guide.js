@@ -45,7 +45,7 @@ export const GUIDE = [
     <ol>
       <li>Tekan <b>Servis Baru</b>.</li>
       <li>Ketik <b>no. polisi</b> lalu pindah kolom. Jika terdaftar, muncul keterangan hijau berisi pemilik & riwayat servis terakhir.</li>
-      <li>Isi <b>No. Mesin</b> (wajib) — lihat di STNK. Motor lama yang belum punya no. mesin wajib dilengkapi saat servis berikutnya.</li>
+      <li><b>Wajib diisi:</b> No. Polisi, Nama pelanggan, dan <b>No. HP</b> (dipakai konsumen untuk cek status servis). <b>No. Mesin opsional</b> — bila diisi, sistem mencegah motor yang sama terdaftar dua kali.</li>
       <li>Isi nama & no. WhatsApp (untuk kirim kuitansi), keluhan, mekanik, dan estimasi selesai (opsional).</li>
       <li>Tekan <b>Buat Work Order</b>. Motor baru & pelanggan baru otomatis didaftarkan.</li>
     </ol>
@@ -239,7 +239,7 @@ export const GUIDE = [
   {
     id: 'cek-status', title: 'Cek Status Servis untuk konsumen', icon: 'eye', roles: ['office'],
     html: `
-    <p>Konsumen bisa memantau motornya sendiri di halaman <b>cek-servis.html</b> (tombol <b>Cek Status Servis</b> di halaman depan) dengan memasukkan <b>No. HP</b> dan <b>No. Polisi</b>.</p>
+    <p>Konsumen bisa memantau motornya sendiri di <b>halaman depan web</b> (randomworkshop.web.id) dengan memasukkan <b>No. HP</b> dan <b>No. Polisi</b>.</p>
     <ol>
       <li>Saat membuat work order, <b>isi No. HP pelanggan dengan benar</b> — nomor inilah yang dipakai konsumen untuk mengecek.</li>
       <li>Di work order berstatus <i>Antri</i> / <i>Dikerjakan</i>, tekan <b>Kirim Link Cek Status (WA)</b> agar pelanggan menerima link-nya.</li>
@@ -280,8 +280,7 @@ export const GUIDE = [
     <ul>
       <li>Halaman menampilkan <b>50 pelanggan terbaru</b>. Untuk pelanggan lain, ketik <b>nama</b>, <b>no. HP</b>, atau <b>no. polisi</b> lalu tekan <b>Cari</b>.</li>
       <li>Buka pelanggan untuk melihat riwayat servis, total belanja, dan daftar motornya.</li>
-      <li><b>+ Kendaraan</b> untuk menambah motor milik pelanggan yang sama. <b>No. mesin wajib</b> diisi dan tidak boleh sama dengan kendaraan lain.</li>
-      <li>Kendaraan bertanda merah <i>"No. mesin belum diisi"</i> → tekan ikon pensil untuk melengkapi.</li>
+      <li><b>+ Kendaraan</b> untuk menambah motor milik pelanggan yang sama. No. mesin <b>opsional</b>; bila diisi tidak boleh sama dengan kendaraan lain.</li>
       <li>Kasir dapat menambah & mengubah data. Hapus pelanggan: Admin (jika belum punya riwayat) atau Management.</li>
     </ul>
     <p class="tip">Pelanggan baru biasanya tidak perlu ditambah manual — otomatis terdaftar saat membuat work order.</p>`,

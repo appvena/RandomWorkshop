@@ -1,9 +1,10 @@
 // Service worker — Random Workshop · Copyright © SRISP 2026
-const CACHE = 'randomworkshop-v3.0.1';
+const CACHE = 'randomworkshop-v3.1.0';
+// Hanya file kecil halaman konsumen yang dipasang di awal (±150 KB) supaya ringan di HP.
+// File aplikasi staf & library PDF baru diunduh/di-cache saat benar-benar dipakai.
 const SHELL = [
-  './', './index.html', './booking.html', './style.css', './app.js', './db.js', './util.js', './pwa.js',
-  './booking.js', './firebase-config.js', './theme.js', './guide.js', './receipt.js', './kuitansi.html', './kuitansi.js',
-  './cek-servis.html', './cek-servis.js', './tracking.js', './logo-badge.png', './favicon.png', './lib-jspdf.js', './lib-zip.js', './version.js', './xlsx.js', './pdfreport.js', './lib-qrcode.js', './lib-barcode.js', './logo.png', './logo-doc.png', './logo-dark.png', './logo-light.png', './icon-192.png', './icon-512.png', './manifest.json',
+  './', './index.html', './style.css', './home.js', './util.js', './tracking.js', './version.js', './theme.js', './pwa.js',
+  './ledclock.js', './firebase-config.js', './logo-dark.png', './logo-light.png', './favicon.png', './icon-192.png', './manifest.json',
 ];
 
 self.addEventListener('install', (e) => {
@@ -39,7 +40,9 @@ self.addEventListener('fetch', (e) => {
       fetch(req).then((res) => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
         return res;
-      }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('./index.html')))
+      }).catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit
+        || (req.mode === 'navigate' ? caches.match(/staf\.html/.test(url.pathname) ? './staf.html' : './index.html') : undefined))
+        .then((r) => r || Response.error()))
     );
   }
   // Permintaan lain (Firestore, Auth) tidak disentuh
@@ -56,13 +59,13 @@ self.addEventListener('push', (e) => {
     if (wins.some((w) => w.focused)) return;
     await self.registration.showNotification(d.title || 'Random Workshop', {
       body: d.body || 'Ada booking servis baru', icon: 'icon-192.png', badge: 'icon-192.png',
-      tag: d.tag || 'booking', renotify: true, vibrate: [200, 100, 200, 100, 300], data: { url: d.url || './index.html#booking' },
+      tag: d.tag || 'booking', renotify: true, vibrate: [200, 100, 200, 100, 300], data: { url: d.url || './staf.html#booking' },
     });
   })());
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const url = new URL(e.notification.data?.url || './index.html', self.registration.scope).href;
+  const url = new URL(e.notification.data?.url || './staf.html', self.registration.scope).href;
   e.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const w of wins) {

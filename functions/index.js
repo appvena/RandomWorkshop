@@ -21,7 +21,7 @@ exports.notifyBooking = onDocumentCreated({ document: 'bookings/{id}', region: R
   const body = `${b.nopol || ''} · ${b.tanggal || ''} ${b.jam || ''} — ${b.keluhan || ''}`.slice(0, 180);
   const res = await getMessaging().sendEachForMulticast({
     tokens,
-    data: { title, body, tag: `booking-${event.params.id}`, url: './index.html#booking' },
+    data: { title, body, tag: `booking-${event.params.id}`, url: './staf.html#booking' },
     webpush: { headers: { Urgency: 'high', TTL: '86400' } },
   });
 
@@ -48,7 +48,7 @@ exports.notifyDiscount = onDocumentCreated({ document: 'discountRequests/{id}', 
     data: {
       title: `Permintaan diskon dari ${r.requestedNama || 'kasir'}`,
       body: `${r.itemNama || ''}: - ${rp(r.nilai)} (${r.persen || 0}%) · ${r.label || r.orderNo || ''} — ${r.alasan || ''}`.slice(0, 180),
-      tag: `diskon-${event.params.id}`, url: './index.html#persetujuan',
+      tag: `diskon-${event.params.id}`, url: './staf.html#persetujuan',
     },
     webpush: { headers: { Urgency: 'high', TTL: '3600' } },
   });

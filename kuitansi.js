@@ -1,7 +1,7 @@
 // Halaman kuitansi publik (verifikasi) — Random Workshop · Copyright © SRISP 2026
-import { db } from './db.js';
+import { getDoc } from './rest.js';
 import { esc, waLink } from './util.js';
-import { loadLibs, receiptPDF, receiptFileName, receiptHTML } from './receipt.js';
+import { loadQR, receiptPDF, receiptFileName, receiptHTML } from './receipt.js';
 import { VERSION } from './version.js';
 document.querySelectorAll('[data-ver]').forEach((el) => (el.textContent = 'v' + VERSION));
 import { setupTheme } from './theme.js';
@@ -14,13 +14,13 @@ const id = new URLSearchParams(location.search).get('k') || '';
 
 (async () => {
   let r = null;
-  try { await db.init(); if (id) r = await db.get('receipts', id); } catch (e) { console.error(e); }
+  try { if (id) r = await getDoc('receipts', id); } catch (e) { console.error(e); }
   if (!r) {
     box.innerHTML = `<div class="card kw-invalid"><div class="done-check bad">!</div><h2>Kuitansi tidak ditemukan</h2>
       <p class="muted">Tautan tidak valid atau kuitansi telah dibatalkan. Hubungi bengkel untuk informasi lebih lanjut.</p></div>`;
     return;
   }
-  await loadLibs();
+  await loadQR();
   const b = r.bengkel || {};
   document.title = `Kuitansi ${r.receiptNo} · ${b.nama || 'Random Workshop'}`;
   box.innerHTML = `
@@ -29,7 +29,7 @@ const id = new URLSearchParams(location.search).get('k') || '';
     <div class="kw-actions">
       <button class="btn primary lg" id="dl">Unduh PDF</button>
       <button class="btn lg" id="sh" hidden>Bagikan</button>
-      <a class="btn lg" href="cek-servis.html${r.nopol ? '?nopol=' + encodeURIComponent(r.nopol) : ''}">Status Servis</a>
+      <a class="btn lg" href="index.html${r.nopol ? '?nopol=' + encodeURIComponent(r.nopol) : ''}">Status Servis</a>
       ${b.hp ? `<a class="btn wa lg" href="${waLink(b.hp, `Halo ${b.nama}, saya ${r.customerNama} (kuitansi ${r.receiptNo}).`)}" target="_blank" rel="noopener">Hubungi Bengkel</a>` : ''}
     </div>`;
   fit();
@@ -39,11 +39,13 @@ const id = new URLSearchParams(location.search).get('k') || '';
   box.querySelectorAll('img').forEach((im) => im.addEventListener('load', fit));
   let blob = null;
   const getBlob = async () => (blob ||= await receiptPDF(r, location.href));
-  getBlob().catch(() => {});
-  document.getElementById('dl').onclick = async () => {
+  document.getElementById('dl').onclick = async (e) => {
+    const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Menyiapkan PDF…';
+    try {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(await getBlob()); a.download = receiptFileName(r);
     document.body.appendChild(a); a.click(); a.remove();
+    } finally { btn.disabled = false; btn.textContent = 'Unduh PDF'; }
   };
   const sh = document.getElementById('sh');
   if (navigator.canShare) {

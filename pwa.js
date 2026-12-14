@@ -7,7 +7,40 @@ const show = (v) => btns().forEach((b) => (b.hidden = !v));
 
 export const canInstall = () => !standalone() && (!!deferred || isIOS());
 
+// Layar penuh otomatis di browser HP & PC.
+// Browser hanya mengizinkan layar penuh setelah ada sentuhan/klik/ketikan pertama, jadi
+// layar penuh aktif pada interaksi pertama. Bila pengguna keluar sendiri (Esc / tombol kembali),
+// tidak dipaksa lagi selama sesi itu. Aplikasi yang di-install (PWA) sudah layar penuh lewat manifest.
+function setupFullscreen() {
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  if (!req || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) return;
+  let off = false;
+  try { off = sessionStorage.getItem('rw_fs_off') === '1'; } catch {}
+  if (off) return;
+  let mine = false;
+  const go = (e) => {
+    if (fsEl() || off) return;
+    if (e.type === 'keydown' && (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Escape' || e.key === 'F11')) return;
+    if (e.target?.closest?.('a[target=_blank], a[download], [data-no-fs]')) return;
+    try {
+      const r = req.call(el, { navigationUI: 'hide' });
+      mine = true;
+      r?.catch?.(() => { mine = false; });
+    } catch {}
+  };
+  ['pointerup', 'keydown'].forEach((t) => document.addEventListener(t, go, { capture: true, passive: true }));
+  const chg = () => {
+    if (fsEl()) return;
+    if (mine) { off = true; try { sessionStorage.setItem('rw_fs_off', '1'); } catch {} }
+  };
+  document.addEventListener('fullscreenchange', chg);
+  document.addEventListener('webkitfullscreenchange', chg);
+}
+
 export function setupPWA() {
+  setupFullscreen();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }

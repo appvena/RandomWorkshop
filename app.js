@@ -13,6 +13,7 @@ import { buildXlsx } from './xlsx.js';
 import { mechanicReportPDF, salarySlipPDF } from './pdfreport.js';
 import { GUIDE } from './guide.js';
 import { installTrackingHooks, backfillTracking, trackUrl } from './tracking.js';
+import { setupLedClock } from './ledclock.js';
 import {
   esc, rp, num, sum, pad, dayKey, today, addDays, fmtDate, fmtDT, fmtLong, toLocalInput, timeAgo,
   normPlate, fmtPlate, plateCanon, normHp, cleanMsg, waLink, toCSV, download, icon,
@@ -344,6 +345,9 @@ document.addEventListener('click', (e) => {
 function showLogin({ notStaff } = {}) {
   $('#app').classList.add('hidden');
   $('#login').classList.remove('hidden');
+  if (!showLogin.clock) { showLogin.clock = true; setupLedClock(); }
+  // dari tombol "Management" di halaman konsumen (staf.html#management)
+  if (location.hash === '#management' && !notStaff) { history.replaceState(null, '', location.pathname); setTimeout(() => $('#adminBtn').click(), 150); }
   const f = $('#loginForm');
   const msg = $('#loginMsg');
   $$('.login-fields', f).forEach((el) => (el.hidden = !!notStaff));
@@ -461,7 +465,7 @@ function beep() {
     setTimeout(() => ctx.close(), 1000);
   } catch {}
 }
-async function showSysNotif(title, body, tag, url = './index.html#booking') {
+async function showSysNotif(title, body, tag, url = './staf.html#booking') {
   if (!('Notification' in window) || Notification.permission !== 'granted') return false;
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
@@ -848,7 +852,7 @@ async function pageOrderNew() {
       <label class="field"><span>Tahun</span><input name="tahun" type="number" min="1970" max="2100" placeholder="2021"></label>
       <label class="field"><span>Warna</span><input name="warna" placeholder="Hitam"></label>
       <label class="field"><span>Kilometer (odometer)</span><input name="km" type="number" min="0" placeholder="12500"></label>
-      <label class="field"><span>No. Mesin <b class="req">*</b></span><input name="noMesin" required minlength="5" placeholder="JM31E-1234567" autocomplete="off" class="upper"></label>
+      <label class="field"><span>No. Mesin (opsional)</span><input name="noMesin" placeholder="JM31E-1234567" autocomplete="off" class="upper"></label>
       <label class="field"><span>No. Rangka (opsional)</span><input name="noRangka" autocomplete="off" class="upper" placeholder="MH1JM31…"></label>
     </div>
     <div class="hint" id="vehHint"></div>
@@ -857,7 +861,7 @@ async function pageOrderNew() {
     <h2>Pemilik</h2>
     <div class="grid-form">
       <label class="field"><span>Nama pelanggan <b class="req">*</b></span><input name="nama" required value="${esc(pre.nama || '')}"></label>
-      <label class="field"><span>No. HP / WhatsApp</span><input name="hp" type="tel" placeholder="08xxxxxxxxxx" value="${esc(pre.hp || '')}"></label>
+      <label class="field"><span>No. HP / WhatsApp <b class="req">*</b></span><input name="hp" type="tel" required minlength="9" placeholder="08xxxxxxxxxx" value="${esc(pre.hp || '')}"></label>
     </div>
     <div class="hint" id="custHint"></div>
 
@@ -889,12 +893,11 @@ async function pageOrderNew() {
         if (my !== seq) return;
         foundOwner = c;
         ['merk', 'tipe', 'tahun', 'warna', 'noMesin', 'noRangka'].forEach((k) => (f[k].value = v[k] || ''));
-        if (!v.noMesin) setTimeout(() => f.noMesin.focus(), 50);
         if (c) { f.nama.value = c.nama; f.hp.value = c.hp || ''; }
         const last = hist.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))[0];
         hint.className = 'hint ok';
         hint.innerHTML = `Kendaraan terdaftar${c ? ` milik <b>${esc(c.nama)}</b>` : ''} · ${hist.length}× servis.${last ? ` Terakhir ${fmtDate(last.createdAt)} (${last.km ? num(last.km) + ' km' : '-'}) — ${esc(last.keluhan || '')}` : ''}`
-          + (v.noMesin ? '' : '<br><b>No. mesin belum tercatat — wajib dilengkapi sekarang.</b>');
+          + (v.noMesin ? '' : '<br><small>No. mesin belum tercatat (opsional).</small>');
       } else { foundOwner = null; hint.className = 'hint'; hint.textContent = 'Kendaraan baru — akan didaftarkan otomatis.'; }
     } catch (e) { hint.className = 'hint err'; hint.textContent = e.message; }
   };
@@ -942,15 +945,16 @@ async function pageOrderNew() {
     try {
       const d = formData(f);
       const nopol = plateCanon(d.nopol);
-      const mKey = normMesin(d.noMesin);
-      if (mKey.length < 5) { toast('No. mesin wajib diisi dengan benar (min. 5 karakter)', 'err'); f.noMesin.focus(); btn.disabled = false; return; }
+      if (normHp(d.hp).length < 10) { toast('No. HP wajib diisi dengan benar (contoh 081234567890)', 'err'); f.hp.focus(); btn.disabled = false; return; }
+      const mKey = normMesin(d.noMesin || '');
+      if (mKey && mKey.length < 5) { toast('No. mesin terlalu pendek (min. 5 karakter) — atau kosongkan saja', 'err'); f.noMesin.focus(); btn.disabled = false; return; }
       let veh = useMesinVeh && mesinVeh ? mesinVeh : foundVeh && normPlate(foundVeh.nopol) === normPlate(nopol) ? foundVeh : await findVehicle(nopol);
-      const byMesin = await findByMesin(mKey);
+      const byMesin = mKey ? await findByMesin(mKey) : null;
       if (byMesin && byMesin.id !== veh?.id) {
         toast(`No. mesin sudah terdaftar untuk ${byMesin.nopol}. Periksa kembali.`, 'err');
         await lookupMesin(); f.noMesin.focus(); btn.disabled = false; return;
       }
-      if (veh?.noMesin && normMesin(veh.noMesin) !== mKey && !useMesinVeh
+      if (mKey && veh?.noMesin && normMesin(veh.noMesin) !== mKey && !useMesinVeh
         && !(await confirmBox(`No. polisi ${veh.nopol} tercatat dengan no. mesin ${veh.noMesin}, berbeda dengan yang diisi (${d.noMesin.toUpperCase()}). Perbarui no. mesin kendaraan ini?`, 'Perbarui'))) { btn.disabled = false; return; }
       // Pelat berganti: pastikan no. polisi baru belum dipakai kendaraan lain
       if (useMesinVeh && veh && normPlate(veh.nopol) !== normPlate(nopol)) {
@@ -967,12 +971,12 @@ async function pageOrderNew() {
       } else if (!cust.hp && d.hp) await db.update('customers', cust.id, { hp: d.hp, hpKey: normHp(d.hp) });
 
       const vdata = { nopol, nopolKey: normPlate(nopol), merk: d.merk, tipe: d.tipe, tahun: d.tahun || '', warna: d.warna, customerId: cust.id, kmTerakhir: d.km || 0,
-        noMesin: d.noMesin.toUpperCase(), noMesinKey: mKey, noRangka: (d.noRangka || '').toUpperCase() };
+        noMesin: mKey ? d.noMesin.toUpperCase() : (veh?.noMesin || ''), noMesinKey: mKey || veh?.noMesinKey || '', noRangka: (d.noRangka || '').toUpperCase() };
       if (veh && normPlate(veh.nopol) !== normPlate(nopol)) vdata.nopolLama = [...(veh.nopolLama || []), veh.nopol];
       let vehicleId = veh?.id;
       if (veh) {
         await db.update('vehicles', veh.id, vdata);
-        if (vdata.nopolLama) audit('Ganti no. polisi', `${veh.nopol} → ${nopol}`, `No. mesin ${vdata.noMesin}`);
+        if (vdata.nopolLama) audit('Ganti no. polisi', `${veh.nopol} → ${nopol}`, vdata.noMesin ? `No. mesin ${vdata.noMesin}` : '');
       }
       else vehicleId = await db.add('vehicles', vdata);
 
@@ -1499,7 +1503,7 @@ function kasReminder() {
   const due = kasStale(S.kas) || now.getHours() * 60 + now.getMinutes() >= h * 60 + m;
   if (!due || Date.now() - kasLastRemind < 30 * 60000 || $('.modal-wrap')) return;
   kasLastRemind = Date.now();
-  beep(); showSysNotif('Waktunya tutup kas', `Jam tutup kas ${jamTutup()}. Hitung uang di laci lalu tutup kas.`, 'kas-tutup', './index.html#kas');
+  beep(); showSysNotif('Waktunya tutup kas', `Jam tutup kas ${jamTutup()}. Hitung uang di laci lalu tutup kas.`, 'kas-tutup', './staf.html#kas');
   modal({
     title: 'Waktunya Tutup Kas', submit: 'Tutup kas sekarang',
     body: `<div class="kas-pop">${icon('clock')}<div><b>Sudah lewat jam tutup kas (${jamTutup()}).</b><small>Jika masih ada transaksi, pilih "Nanti" — pengingat muncul lagi 30 menit kemudian.</small></div></div>`,
@@ -1890,7 +1894,7 @@ function startApprovalWatch() {
   const st = { d: [], c: [], k: [] }, known = { d: null, c: null, k: null };
   const upd = () => setBadge('persetujuan', st.d.length + st.c.length + st.k.length);
   const fresh = (key, rows) => { const f = known[key] ? rows.filter((r) => !known[key].has(r.id)) : []; known[key] = new Set(rows.map((r) => r.id)); return f; };
-  const ring = (title, body, tag) => { beep(); toast('🔔 ' + title); showSysNotif(title, body, tag, './index.html#persetujuan'); };
+  const ring = (title, body, tag) => { beep(); toast('🔔 ' + title); showSysNotif(title, body, tag, './staf.html#persetujuan'); };
   const u1 = db.watchQ('discountRequests', [['status', '==', 'menunggu']], (rows) => {
     st.d = rows; upd();
     const f = fresh('d', rows);
@@ -2145,37 +2149,50 @@ const halfHead = (st, title, no, tgl, label) => `
     <div class="nh-shop"><b>${esc(st.nama)}</b><br>${esc(st.alamat || '')}${st.hp ? '<br>Telp/WA ' + esc(st.hp) : ''}</div></div>
   <div class="nh-title"><b>${title}</b><span>No. ${esc(no)} · ${esc(tgl)}</span>${label ? `<em>${label}</em>` : ''}</div>`;
 
+// NOTA = rincian pekerjaan / tagihan (bukan bukti bayar). Desain sengaja berbeda total dari KUITANSI:
+// pita kuning vertikal di kiri, kartu info bersudut bulat, tabel berlabel JASA/PART, tanpa cap & terbilang.
 function printNota(o) {
   const st = S.settings, items = o.items || [], jual = isJual(o);
   const sub = sum(items, (i) => i.qty * i.harga), dItem = sum(items, (i) => itemDisc(o, i)), total = calcTotal(o);
   const jenis = jual ? 'PENJUALAN' : 'SERVIS';
-  const judul = o.status === 'lunas' ? `NOTA ${jenis}` : o.status === 'selesai' ? `TAGIHAN ${jenis}` : `ESTIMASI BIAYA ${jenis}`;
-  const meta = jual
-    ? [['Pembeli', esc(o.customerNama || 'Umum')], ['Jenis', 'Penjualan sparepart']]
-    : [['Pelanggan', esc(o.customerNama)], ['No. Polisi', `<b>${esc(o.nopol)}</b>`], ['Kendaraan', esc(o.kendaraan || '-')], ['No. Mesin', esc(o.noMesin || '-')],
-       ['Kilometer', o.km ? num(o.km) + ' km' : '-'], ['Mekanik', esc(o.mechanicNama || '-')], ['Keluhan', esc(o.keluhan || '-'), 3]];
-  const build = (label) => `<div class="nota nota-h">
-    ${halfHead(st, judul, o.no, fmtDT(o.paidAt || o.createdAt), label)}
-    <div class="nh-body">
-      <div class="nh-left">
-        <table class="nh-meta"><tr>${meta.map(([k, v, span], i) => `<td>${k}</td><td ${span ? `colspan="${span}"` : ''}>${v}</td>${(i % 2 || span) && i < meta.length - 1 ? '</tr><tr>' : ''}`).join('')}</tr></table>
-        <table class="nota-items"><thead><tr><th>Uraian</th><th>Qty</th><th>Harga</th><th>Jumlah</th></tr></thead>
-          <tbody>${items.map((i) => { const d = itemDisc(o, i); return `<tr><td>${esc(i.nama)}${d ? ` <small>(diskon − ${rp(d)})</small>` : ''}</td><td>${num(i.qty)}</td><td>${rp(i.harga)}</td><td>${rp(lineNet(o, i))}</td></tr>`; }).join('') || '<tr><td colspan="4">-</td></tr>'}</tbody></table>
-        ${o.catatan ? `<p class="nota-note"><b>Catatan:</b> ${esc(o.catatan)}</p>` : ''}
+  const judul = o.status === 'lunas' ? `NOTA ${jenis}` : o.status === 'selesai' ? `TAGIHAN ${jenis}` : `ESTIMASI ${jenis}`;
+  const status = o.status === 'lunas' ? ['lunas', 'SUDAH DIBAYAR'] : o.status === 'selesai' ? ['tagih', 'BELUM DIBAYAR'] : ['est', 'ESTIMASI — dapat berubah'];
+  const box = (t, rows) => `<div class="nt-box"><h4>${t}</h4>${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
+  const build = (label) => `<div class="nt">
+    <div class="nt-side"><span>${judul}</span></div>
+    <div class="nt-main">
+      <header class="nt-head">
+        <img src="logo-doc.png" alt="">
+        <div class="nt-title"><b>${judul}</b><span class="nt-no">No. ${esc(o.no)}</span><small>${esc(fmtDT(o.paidAt || o.createdAt))}${label ? ` · ${esc(label)}` : ''}</small></div>
+      </header>
+      <div class="nt-shop">${[st.alamat, st.hp && 'Telp/WA ' + st.hp].filter(Boolean).map(esc).join(' &nbsp;•&nbsp; ')}</div>
+      <div class="nt-info">
+        ${box(jual ? 'Pembeli' : 'Pelanggan', [['Nama', esc(o.customerNama || 'Umum')], ['No. HP', esc(o.hp || '-')]])}
+        ${jual ? box('Transaksi', [['Jenis', 'Penjualan sparepart'], ['Kasir', esc(showName(o.kasir || S.staff?.nama || '') || '-')]])
+          : box('Kendaraan', [['No. Polisi', `<i class="nt-plate">${esc(o.nopol)}</i>`], ['Tipe', esc(o.kendaraan || '-')], ['Kilometer', o.km ? num(o.km) + ' km' : '-']])}
+        ${jual ? '' : box('Pekerjaan', [['Mekanik', esc(o.mechanicNama || '-')], ['Keluhan', esc(o.keluhan || '-')]])}
       </div>
-      <div class="nh-right">
-        <table class="nota-tot"><tr><td>Subtotal</td><td>${rp(sub)}</td></tr>
-          ${dItem ? `<tr><td>Diskon item</td><td>− ${rp(dItem)}</td></tr>` : ''}
-          ${o.diskon ? `<tr><td>Diskon nota</td><td>− ${rp(o.diskon)}</td></tr>` : ''}
-          <tr class="grand"><td>TOTAL</td><td>${rp(total)}</td></tr>
-          ${o.status === 'lunas' ? `<tr><td>Dibayar (${esc(o.metodeBayar)})</td><td>${rp(o.dibayar)}</td></tr><tr><td>Kembali</td><td>${rp(o.kembali)}</td></tr>` : ''}</table>
-        ${st.catatanNota ? `<p class="nota-note">${esc(st.catatanNota)}</p>` : ''}
-        <div class="nota-sign"><div>${jual ? 'Pembeli' : 'Pelanggan'}<br><br><br>( ${esc(o.customerNama || '')} )</div><div>Hormat kami<br><br><br>( ${esc(showName(o.kasir || S.staff?.nama || ''))} )</div></div>
+      <table class="nt-items"><thead><tr><th>#</th><th>Uraian</th><th>Qty</th><th>Harga</th><th>Jumlah</th></tr></thead>
+        <tbody>${items.map((i, n) => { const d = itemDisc(o, i); return `<tr><td>${n + 1}</td><td><em class="nt-tag ${i.type === 'jasa' ? 'j' : 'p'}">${i.type === 'jasa' ? 'JASA' : 'PART'}</em>${esc(i.nama)}${d ? ` <small>(diskon − ${rp(d)})</small>` : ''}</td><td>${num(i.qty)}</td><td>${rp(i.harga)}</td><td>${rp(lineNet(o, i))}</td></tr>`; }).join('') || '<tr><td></td><td colspan="4">Belum ada rincian pekerjaan</td></tr>'}</tbody></table>
+      <div class="nt-bottom">
+        <div class="nt-notes">
+          <span class="nt-status ${status[0]}">${status[1]}</span>
+          ${o.catatan ? `<p><b>Catatan:</b> ${esc(o.catatan)}</p>` : ''}
+          ${st.catatanNota ? `<p>${esc(st.catatanNota)}</p>` : ''}
+          <div class="nt-sign"><div>${jual ? 'Pembeli' : 'Pelanggan'}<i></i>${esc(o.customerNama || '')}</div><div>Hormat kami<i></i>${esc(showName(o.kasir || S.staff?.nama || ''))}</div></div>
+        </div>
+        <div class="nt-tot">
+          <div><span>Subtotal</span><b>${rp(sub)}</b></div>
+          ${dItem ? `<div><span>Diskon item</span><b>− ${rp(dItem)}</b></div>` : ''}
+          ${o.diskon ? `<div><span>Diskon nota</span><b>− ${rp(o.diskon)}</b></div>` : ''}
+          <div class="g"><span>TOTAL</span><b>${rp(total)}</b></div>
+          ${o.status === 'lunas' ? `<div><span>Dibayar (${esc(o.metodeBayar || '-')})</span><b>${rp(o.dibayar)}</b></div><div><span>Kembali</span><b>${rp(o.kembali)}</b></div>` : ''}
+        </div>
       </div>
+      <footer class="nt-foot">Dokumen ini adalah <b>NOTA</b> (rincian pekerjaan & biaya), bukan bukti pembayaran resmi. Bukti pembayaran resmi adalah <b>KUITANSI</b>. · ${esc(st.nama)}</footer>
     </div>
-    <div class="nota-foot">Copyright © SRISP 2026 · ${esc(st.nama)}</div>
   </div>`;
-  choosePrint(o.status === 'lunas' ? 'Cetak Nota (½ A4)' : 'Cetak Estimasi (½ A4)', build, items.length);
+  choosePrint(o.status === 'lunas' ? 'Cetak Nota (½ A4)' : o.status === 'selesai' ? 'Cetak Tagihan (½ A4)' : 'Cetak Estimasi (½ A4)', build, items.length, 8);
 }
 
 async function printKuitansi(r, url) {
@@ -2260,7 +2277,7 @@ async function pageBookings() {
    ========================================================= */
 const CUSTOMER_FIELDS = [
   { name: 'nama', label: 'Nama', required: true, full: true },
-  { name: 'hp', label: 'No. HP / WhatsApp', type: 'tel', full: true, placeholder: '08xxxxxxxxxx' },
+  { name: 'hp', label: 'No. HP / WhatsApp', type: 'tel', full: true, required: true, placeholder: '08xxxxxxxxxx' },
   { name: 'alamat', label: 'Alamat', type: 'textarea', rows: 2, full: true },
 ];
 const VEHICLE_FIELDS = [
@@ -2269,7 +2286,7 @@ const VEHICLE_FIELDS = [
   { name: 'tipe', label: 'Tipe / Model', placeholder: 'Vario 125' },
   { name: 'tahun', label: 'Tahun', type: 'number', min: 1970 },
   { name: 'warna', label: 'Warna' },
-  { name: 'noMesin', label: 'No. Mesin', required: true, attrs: 'class="upper" minlength="5"', placeholder: 'JM31E-1234567' },
+  { name: 'noMesin', label: 'No. Mesin (opsional)', attrs: 'class="upper"', placeholder: 'JM31E-1234567' },
   { name: 'noRangka', label: 'No. Rangka (opsional)', attrs: 'class="upper"' },
 ];
 
@@ -2354,7 +2371,7 @@ async function pageCustomer(id) {
     <section class="card">
       <div class="card-head"><h2>Kendaraan</h2><button class="btn sm" id="addV">${icon('plus')}Kendaraan</button></div>
       ${vv.length ? `<div class="veh-list">${vv.map((v) => `<div class="veh">${plate(v.nopol)}<div><b>${esc(`${v.merk || ''} ${v.tipe || ''}`.trim() || '-')}</b><small>${[v.tahun, v.warna, v.kmTerakhir ? num(v.kmTerakhir) + ' km' : ''].filter(Boolean).map(esc).join(' · ')}</small>
-        <small>${v.noMesin ? 'No. mesin ' + esc(v.noMesin) : '<b class="neg">No. mesin belum diisi</b>'}${v.nopolLama?.length ? ' · pelat lama ' + v.nopolLama.map(esc).join(', ') : ''}</small></div>
+        <small>${v.noMesin ? 'No. mesin ' + esc(v.noMesin) : '<span class="muted">No. mesin: -</span>'}${v.nopolLama?.length ? ' · pelat lama ' + v.nopolLama.map(esc).join(', ') : ''}</small></div>
         <div class="btn-row"><button class="icon-btn" data-ev="${v.id}" title="Ubah">${icon('edit')}</button>${isAdmin() ? `<button class="icon-btn" data-dv="${v.id}" title="Hapus">${icon('trash')}</button>` : ''}</div></div>`).join('')}</div>` : '<p class="muted small">Belum ada kendaraan.</p>'}
     </section>
   </div>`;
@@ -2379,11 +2396,11 @@ async function pageCustomer(id) {
     title: v ? 'Ubah Kendaraan' : 'Tambah Kendaraan', body: fieldsHTML(VEHICLE_FIELDS, v || {}),
     onSubmit: async (d) => {
       d.nopol = plateCanon(d.nopol); d.nopolKey = normPlate(d.nopol);
-      d.noMesin = d.noMesin.toUpperCase(); d.noMesinKey = normMesin(d.noMesin); d.noRangka = (d.noRangka || '').toUpperCase();
-      if (d.noMesinKey.length < 5) { toast('No. mesin wajib diisi dengan benar (min. 5 karakter)', 'err'); return false; }
+      d.noMesin = (d.noMesin || '').toUpperCase(); d.noMesinKey = normMesin(d.noMesin); d.noRangka = (d.noRangka || '').toUpperCase();
+      if (d.noMesinKey && d.noMesinKey.length < 5) { toast('No. mesin terlalu pendek (min. 5 karakter) — atau kosongkan saja', 'err'); return false; }
       const dup = await findVehicle(d.nopol);
       if (dup && dup.id !== v?.id) { toast('No. polisi sudah terdaftar', 'err'); return false; }
-      const dupM = await findByMesin(d.noMesinKey);
+      const dupM = d.noMesinKey ? await findByMesin(d.noMesinKey) : null;
       if (dupM && dupM.id !== v?.id) { toast(`No. mesin sudah terdaftar untuk ${dupM.nopol}`, 'err'); return false; }
       if (v) { await db.update('vehicles', v.id, d); audit('Ubah kendaraan', d.nopol, diffText(v, d, ['nopol', 'merk', 'tipe', 'tahun', 'warna', 'noMesin', 'noRangka'])); }
       else { await db.add('vehicles', { ...d, customerId: id }); audit('Tambah kendaraan', d.nopol, c.nama); }

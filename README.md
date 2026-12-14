@@ -17,7 +17,7 @@ Project Firebase `randomworkshop-7a042` masih baru, jadi akun pemilik harus dibu
 2. **Authentication › Users › Add user** → email **saidauliaakbar@gmail.com** + kata sandi Management.
 3. Email ini sudah terpasang di `firebase-config.js` (`SUPERADMIN_EMAIL`) dan `firestore.rules` (fungsi `isSuper()`). Bila kelak diganti, ubah di kedua file.
 4. **Firestore Database** → *Create database* (lokasi `asia-southeast2` Jakarta) → tab **Rules** → tempel seluruh isi `firestore.rules` → **Publish**.
-5. Upload semua file ke GitHub (langkah 1 di bawah), buka aplikasi, tekan **MANAGEMENT**, masukkan kata sandi.
+5. Upload semua file ke GitHub (langkah 1 di bawah), buka **randomworkshop.web.id/staf.html** (atau tombol **Management** di halaman depan), masukkan kata sandi.
 6. Masuk **Pengaturan › Profil Bengkel** → isi nama, alamat, No. WA, **kota** (dipakai di tanggal kuitansi), jam buka, catatan nota.
 
 ---
@@ -28,15 +28,16 @@ Ini disengaja, supaya bisa di-upload ke GitHub langsung dari HP
 (GitHub di HP tidak bisa meng-upload folder).
 
 ```
-index.html            ← halaman depan (login staf + tombol MANAGEMENT)
+index.html            ← HALAMAN DEPAN konsumen: cek status servis (No. HP + No. Polisi)
+staf.html             ← aplikasi staf (login staf + tombol MANAGEMENT)
 booking.html          ← booking online untuk pelanggan
-cek-servis.html       ← CEK STATUS SERVIS untuk konsumen (No. HP + No. Polisi)
+cek-servis.html       ← pengalihan ke index.html (untuk link lama)
 kuitansi.html         ← kuitansi resmi online (verifikasi via QR)
 style.css
-app.js  db.js  util.js  pwa.js  theme.js  receipt.js  booking.js  kuitansi.js  cek-servis.js  tracking.js
+app.js  db.js  util.js  pwa.js  theme.js  receipt.js  booking.js  kuitansi.js  home.js  rest.js  ledclock.js  tracking.js
 lib-jspdf.js  lib-qrcode.js  lib-barcode.js   ← library PDF, QR code & barcode
 firebase-config.js    ← sudah berisi config project randomworkshop-7a042
-sw.js  manifest.json  ← PWA (bisa di-install ke HP)
+sw.js  manifest.json  manifest-staf.json  ← PWA (konsumen & staf, layar penuh)
 logo.png  logo-dark.png  logo-light.png  logo-doc.png  logo-badge.png   ← logo Random Workshop
 icon-192.png  icon-512.png  icon-maskable-512.png  apple-touch-icon.png  favicon.png
 firestore.rules       ← aturan keamanan (dipasang di Firebase Console)
@@ -255,3 +256,9 @@ Wajib: tempel ulang `firestore.rules` › **Publish** (koleksi baru `tracking`).
   - Tombol **Kirim Link Cek Status (WA)** di work order *Antri*/*Dikerjakan*; pesan WA "motor selesai" juga menyertakan link.
 - **Kuitansi resmi baru** (PDF, cetak ½ A4, halaman online): kop surat dengan logo, kotak judul KUITANSI + nomor & tanggal, isian "Sudah terima dari / Banyaknya uang (terbilang) / Untuk pembayaran", tabel rincian bergaris bernomor, kotak jumlah, verifikasi QR, kota & tanggal, tanda tangan kasir dengan cap LUNAS bulat. Rincian panjang otomatis berlanjut ke halaman berikutnya (PDF) atau dicetak 1 lembar penuh.
 - **Pengaturan › Profil Bengkel**: kolom baru **Kota** untuk tanggal kuitansi.
+
+## Pembaruan v3.1
+- **randomworkshop.web.id** (index.html) = halaman konsumen untuk cek status kendaraan. Staf masuk lewat tombol kecil **Staf** (→ `staf.html`), pemilik lewat **Management**.
+- Staf yang memasang aplikasi di HP: buka `staf.html` lalu **Install Aplikasi** — muncul sebagai "RW Staf", terpisah dari aplikasi konsumen.
+- Halaman konsumen & kuitansi membaca data lewat Firestore REST API (tanpa SDK) agar ringan. Jika kelak mengaktifkan **App Check enforcement** untuk Firestore, halaman ini perlu disesuaikan.
+- Layar penuh: aktif otomatis setelah sentuhan/klik pertama (aturan browser). Di iPhone, layar penuh hanya bisa lewat **Bagikan › Tambah ke Layar Utama**.

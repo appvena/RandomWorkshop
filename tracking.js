@@ -21,7 +21,7 @@ export async function trackKey(hp, nopol) {
 }
 
 export const trackUrl = (nopol = '') =>
-  new URL('cek-servis.html' + (nopol ? '?nopol=' + encodeURIComponent(nopol) : ''), location.href).href;
+  new URL('index.html' + (nopol ? '?nopol=' + encodeURIComponent(nopol) : ''), location.href).href;
 
 const disc = (o, i) => (i.uid ? Math.min(Number(o.diskonItem?.[i.uid]) || 0, (Number(i.qty) || 0) * (Number(i.harga) || 0)) : 0);
 
