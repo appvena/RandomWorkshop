@@ -1,4 +1,4 @@
-// Random Workshop — Aplikasi Manajemen Bengkel Sepeda Motor
+// Random Workshop — Aplikasi Manajemen Bengkel Motor & Mobil
 // Copyright © SRISP 2026
 import { db } from './db.js';
 // Namespace import: tetap jalan walau firebase-config.js versi lama belum punya baris baru
@@ -14,6 +14,7 @@ import { mechanicReportPDF, salarySlipPDF } from './pdfreport.js';
 import { GUIDE } from './guide.js';
 import { installTrackingHooks, backfillTracking, trackUrl } from './tracking.js';
 import { setupLedClock } from './ledclock.js';
+import * as TH from './thermal.js';
 import {
   esc, rp, num, sum, pad, dayKey, today, addDays, fmtDate, fmtDT, fmtLong, toLocalInput, timeAgo,
   normPlate, fmtPlate, plateCanon, normHp, cleanMsg, waLink, toCSV, download, icon,
@@ -34,7 +35,7 @@ const roleLabel = (r) => ({ superadmin: 'Management', admin: 'Admin', staf: 'Kas
 const showName = (n) => (/^super ?admin$/i.test(String(n || '').trim()) ? 'Management' : n);
 const SUPER = (SUPERADMIN_EMAIL || '').toLowerCase();
 const DEFAULT_SETTINGS = {
-  nama: 'Random Workshop', alamat: '', hp: '', kota: '', jamBuka: 'Senin–Sabtu, 08.00–17.00',
+  nama: 'Random Workshop', alamat: '', hp: '', kota: '', strukDefault: '80', strukLogo: 'ya', jamBuka: 'Senin–Sabtu, 08.00–17.00',
   catatanNota: 'Terima kasih atas kepercayaan Anda.',
 };
 
@@ -619,20 +620,20 @@ function dashDetail(k, { lunas, masuk, aktif, bookBaru }) {
     });
   }
   if (k === 'in') return modal({
-    title: 'Motor Masuk Hari Ini', hideSubmit: true, wide: true, onOpen: closeOnNav,
+    title: 'Kendaraan Masuk Hari Ini', hideSubmit: true, wide: true, onOpen: closeOnNav,
     body: masuk.length ? table([
       { label: 'Masuk', render: (o) => `<b>${jam(o.createdAt)}</b><div class="muted small">${esc(o.no)}</div>` },
       { label: 'Kendaraan', render: who },
       { label: 'Keluhan', render: (o) => `<span class="small">${esc(o.keluhan || '-')}</span><div class="muted small">${esc(o.mechanicNama || 'Belum ada mekanik')}</div>` },
       { label: 'Status', render: (o) => chip(o.status) + (o.status === 'lunas' ? `<div class="small">${rp(o.total)}</div>` : '') },
-    ], [...masuk].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')), { rowHref: (o) => `#order/${o.id}` }) : empty('Belum ada motor masuk hari ini.'),
+    ], [...masuk].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '')), { rowHref: (o) => `#order/${o.id}` }) : empty('Belum ada kendaraan masuk hari ini.'),
   });
   if (k === 'act') {
     const grp = [['selesai', 'Selesai — siap diambil / dibayar'], ['dikerjakan', 'Sedang dikerjakan'], ['antri', 'Antri']];
     return modal({
       title: 'Di Bengkel Sekarang', hideSubmit: true, wide: true, onOpen: closeOnNav,
       body: aktif.length ? grp.map(([st, l]) => { const xs = aktif.filter((o) => o.status === st); return xs.length ? `<h4 class="sub-h">${l} (${xs.length})</h4><div class="queue">${xs.map(queueItem).join('')}</div>` : ''; }).join('')
-        + `<div class="btn-row"><a class="btn sm" href="#servis">${icon('wrench')}Buka menu Servis</a></div>` : empty('Tidak ada motor di bengkel.'),
+        + `<div class="btn-row"><a class="btn sm" href="#servis">${icon('wrench')}Buka menu Servis</a></div>` : empty('Tidak ada kendaraan di bengkel.'),
     });
   }
   if (k === 'book') return modal({
@@ -689,14 +690,14 @@ async function pageDashboard() {
     <a class="btn sm primary" href="#penggajian">Buka Penggajian</a></div>` : ''}
   <div class="kpis">
     ${kpiClick('rev', kpi('Pendapatan hari ini', rp(sum(lunas, (o) => o.total)), 'cash', `${lunas.length} transaksi lunas`, true))}
-    ${kpiClick('in', kpi('Motor masuk hari ini', masuk.length, 'wrench', 'work order dibuat'))}
+    ${kpiClick('in', kpi('Kendaraan masuk hari ini', masuk.length, 'wrench', 'work order dibuat'))}
     ${kpiClick('act', kpi('Di bengkel sekarang', aktif.length, 'clock', `${aktif.filter((o) => o.status === 'selesai').length} siap diambil`))}
     ${kpiClick('book', kpi('Booking baru', bookBaru.length, 'calendar', `${bookToday} jadwal hari ini`))}
   </div>
   <div class="cols">
     <section class="card">
       <div class="card-head"><h2>Antrean Bengkel</h2><a href="#servis">Lihat semua →</a></div>
-      ${aktif.length ? `<div class="queue">${aktif.map(queueItem).join('')}</div>` : empty('Tidak ada motor dalam antrean.')}
+      ${aktif.length ? `<div class="queue">${aktif.map(queueItem).join('')}</div>` : empty('Tidak ada kendaraan dalam antrean.')}
     </section>
     <div class="stack">
       <section class="card">
@@ -845,10 +846,14 @@ async function pageOrderNew() {
   <form class="card form-page" id="fNew" novalidate>
     ${pre.bookingId ? `<div class="hint ok">Dari booking online: <b>${esc(pre.nama)}</b> · ${fmtDate(pre.tanggal)} ${esc(pre.jam || '')}</div>` : ''}
     <h2>Kendaraan</h2>
+    <div class="seg jk-seg" role="radiogroup" aria-label="Jenis kendaraan">
+      <label><input type="radio" name="jenisKend" value="motor" ${pre.jenisKend === 'mobil' ? '' : 'checked'}><span>🏍️ Motor</span></label>
+      <label><input type="radio" name="jenisKend" value="mobil" ${pre.jenisKend === 'mobil' ? 'checked' : ''}><span>🚗 Mobil</span></label>
+    </div>
     <div class="grid-form three">
       <label class="field"><span>No. Polisi <b class="req">*</b></span><input name="nopol" required placeholder="B 1234 XYZ" autocomplete="off" class="upper" value="${esc(pre.nopol || '')}"></label>
       <label class="field"><span>Merk</span><input name="merk" list="dlMerk" placeholder="Honda"></label>
-      <label class="field"><span>Tipe / Model</span><input name="tipe" placeholder="Vario 125" value="${esc(pre.kendaraan || '')}"></label>
+      <label class="field"><span>Tipe / Model</span><input name="tipe" placeholder="Vario 125 / Avanza" value="${esc(pre.kendaraan || '')}"></label>
       <label class="field"><span>Tahun</span><input name="tahun" type="number" min="1970" max="2100" placeholder="2021"></label>
       <label class="field"><span>Warna</span><input name="warna" placeholder="Hitam"></label>
       <label class="field"><span>Kilometer (odometer)</span><input name="km" type="number" min="0" placeholder="12500"></label>
@@ -874,7 +879,7 @@ async function pageOrderNew() {
     </div>
     <div class="form-actions"><a href="#servis" class="btn ghost">Batal</a><button class="btn primary" type="submit">${icon('check')}Buat Work Order</button></div>
   </form>
-  <datalist id="dlMerk">${['Honda', 'Yamaha', 'Suzuki', 'Kawasaki', 'TVS', 'Vespa', 'Benelli', 'Royal Enfield', 'KTM', 'Viar'].map((m) => `<option value="${m}">`).join('')}</datalist>`;
+  <datalist id="dlMerk">${['Honda', 'Yamaha', 'Suzuki', 'Kawasaki', 'Toyota', 'Daihatsu', 'Mitsubishi', 'Nissan', 'Mazda', 'Hyundai', 'Wuling', 'Kia', 'Isuzu', 'BMW', 'Mercedes-Benz', 'TVS', 'Vespa', 'Benelli', 'Royal Enfield', 'KTM', 'Viar'].map((m) => `<option value="${m}">`).join('')}</datalist>`;
 
   const f = $('#fNew');
   let seq = 0;
@@ -893,6 +898,7 @@ async function pageOrderNew() {
         if (my !== seq) return;
         foundOwner = c;
         ['merk', 'tipe', 'tahun', 'warna', 'noMesin', 'noRangka'].forEach((k) => (f[k].value = v[k] || ''));
+        f.querySelector(`[name=jenisKend][value=${v.jenisKend === 'mobil' ? 'mobil' : 'motor'}]`).checked = true;
         if (c) { f.nama.value = c.nama; f.hp.value = c.hp || ''; }
         const last = hist.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))[0];
         hint.className = 'hint ok';
@@ -922,7 +928,7 @@ async function pageOrderNew() {
       const c = v.customerId ? await db.get('customers', v.customerId).catch(() => null) : null;
       h.hidden = false; h.className = 'hint err';
       h.innerHTML = `No. mesin <b>${esc(v.noMesin)}</b> sudah terdaftar untuk ${plate(v.nopol)} ${esc(`${v.merk || ''} ${v.tipe || ''}`.trim())}${c ? ` milik <b>${esc(c.nama)}</b>` : ''}.
-        <div class="btn-row wrap" style="margin-top:8px"><button type="button" class="btn sm primary" id="useMv">Ini motor yang sama (pelat berganti)</button><button type="button" class="btn sm ghost" id="fixMv">Saya salah ketik</button></div>`;
+        <div class="btn-row wrap" style="margin-top:8px"><button type="button" class="btn sm primary" id="useMv">Ini kendaraan yang sama (pelat berganti)</button><button type="button" class="btn sm ghost" id="fixMv">Saya salah ketik</button></div>`;
       $('#useMv').onclick = () => {
         useMesinVeh = true; foundVeh = v; foundOwner = c;
         ['merk', 'tipe', 'tahun', 'warna', 'noRangka'].forEach((x) => (f[x].value = f[x].value || v[x] || ''));
@@ -970,7 +976,8 @@ async function pageOrderNew() {
         cust = { id, ...cd };
       } else if (!cust.hp && d.hp) await db.update('customers', cust.id, { hp: d.hp, hpKey: normHp(d.hp) });
 
-      const vdata = { nopol, nopolKey: normPlate(nopol), merk: d.merk, tipe: d.tipe, tahun: d.tahun || '', warna: d.warna, customerId: cust.id, kmTerakhir: d.km || 0,
+      const jenisKend = d.jenisKend === 'mobil' ? 'mobil' : 'motor';
+      const vdata = { nopol, nopolKey: normPlate(nopol), jenisKend, merk: d.merk, tipe: d.tipe, tahun: d.tahun || '', warna: d.warna, customerId: cust.id, kmTerakhir: d.km || 0,
         noMesin: mKey ? d.noMesin.toUpperCase() : (veh?.noMesin || ''), noMesinKey: mKey || veh?.noMesinKey || '', noRangka: (d.noRangka || '').toUpperCase() };
       if (veh && normPlate(veh.nopol) !== normPlate(nopol)) vdata.nopolLama = [...(veh.nopolLama || []), veh.nopol];
       let vehicleId = veh?.id;
@@ -983,7 +990,7 @@ async function pageOrderNew() {
       const mech = mechanics.find((m) => m.id === d.mechanicId);
       const order = {
         no: genNo(), status: 'antri', customerId: cust.id, customerNama: cust.nama || d.nama, hp: d.hp || cust.hp || '',
-        vehicleId, nopol, nopolKey: normPlate(nopol), kendaraan: `${d.merk} ${d.tipe}`.trim(), noMesin: vdata.noMesin, km: d.km || 0, keluhan: d.keluhan,
+        vehicleId, nopol, nopolKey: normPlate(nopol), jenisKend, kendaraan: `${d.merk} ${d.tipe}`.trim(), noMesin: vdata.noMesin, km: d.km || 0, keluhan: d.keluhan,
         mechanicId: mech?.id || '', mechanicNama: mech?.nama || '', estimasi: d.estimasi ? new Date(d.estimasi).toISOString() : '',
         items: [], diskon: 0, total: 0, stokDipotong: false, bookingId: pre.bookingId || '', dibuatOleh: S.staff?.nama || S.user.email,
         ...orderKeys({ status: 'antri', createdAt: nowISO() }),
@@ -1083,17 +1090,17 @@ async function pageOrder(id) {
     const a = (act, label, ic, cls = '') => `<button class="btn ${cls}" data-act="${act}">${icon(ic)}${label}</button>`;
     if (jual) {
       switch (o.status) {
-        case 'draft': return a('pay', 'Terima Pembayaran', 'cash', 'primary') + a('print', 'Cetak Estimasi', 'printer') + a('cancel', 'Batalkan Penjualan', 'x', 'ghost danger');
-        case 'lunas': return a('receipt', 'Kuitansi PDF & WhatsApp', 'receipt', 'primary') + a('print', 'Cetak Nota', 'printer') + (isAdmin() ? a('unpay', 'Batalkan Pembayaran', 'undo', 'ghost danger') : a('koreksi', 'Ajukan Koreksi (salah input)', 'edit', 'ghost')) + (isSuper() ? a('delete', 'Hapus (Management)', 'trash', 'ghost danger') : '');
+        case 'draft': return a('pay', 'Terima Pembayaran', 'cash', 'primary') + a('print', 'Cetak Estimasi', 'printer') + a('struk', 'Struk Termal', 'printer') + a('cancel', 'Batalkan Penjualan', 'x', 'ghost danger');
+        case 'lunas': return a('receipt', 'Kuitansi PDF & WhatsApp', 'receipt', 'primary') + a('struk', 'Struk Termal (Bluetooth)', 'printer') + a('print', 'Cetak Nota', 'printer') + (isAdmin() ? a('unpay', 'Batalkan Pembayaran', 'undo', 'ghost danger') : a('koreksi', 'Ajukan Koreksi (salah input)', 'edit', 'ghost')) + (isSuper() ? a('delete', 'Hapus (Management)', 'trash', 'ghost danger') : '');
         case 'batal': return a('reactivate', 'Aktifkan Lagi', 'undo', 'dark') + (isAdmin() ? a('delete', 'Hapus', 'trash', 'ghost danger') : '');
         default: return '';
       }
     }
     switch (o.status) {
       case 'antri': return a('start', 'Mulai Kerjakan', 'play', 'dark') + (o.hp ? a('track', 'Kirim Link Cek Status (WA)', 'chat', 'wa') : '') + a('cancel', 'Batalkan WO', 'x', 'ghost danger') + (isAdmin() ? a('delete', 'Hapus WO', 'trash', 'ghost danger') : '');
-      case 'dikerjakan': return a('finish', 'Tandai Selesai', 'check', 'ok') + (o.hp ? a('track', 'Kirim Link Cek Status (WA)', 'chat', 'wa') : '') + a('print', 'Cetak Estimasi', 'printer') + (isAdmin() ? a('cancel', 'Batalkan WO', 'x', 'ghost danger') : '');
-      case 'selesai': return a('pay', 'Terima Pembayaran', 'cash', 'primary') + (o.hp ? a('wa', 'Kabari Pelanggan (WA)', 'chat', 'wa') : '') + a('print', 'Cetak Tagihan', 'printer') + a('reopen', 'Buka Kembali', 'undo', 'ghost');
-      case 'lunas': return a('receipt', 'Kuitansi PDF & WhatsApp', 'receipt', 'primary') + a('print', 'Cetak Nota', 'printer') + (isAdmin() ? a('unpay', 'Batalkan Pembayaran', 'undo', 'ghost danger') : a('koreksi', 'Ajukan Koreksi (salah input)', 'edit', 'ghost')) + (isSuper() ? a('delete', 'Hapus WO (Management)', 'trash', 'ghost danger') : '');
+      case 'dikerjakan': return a('finish', 'Tandai Selesai', 'check', 'ok') + (o.hp ? a('track', 'Kirim Link Cek Status (WA)', 'chat', 'wa') : '') + a('print', 'Cetak Estimasi', 'printer') + a('struk', 'Struk Termal', 'printer') + (isAdmin() ? a('cancel', 'Batalkan WO', 'x', 'ghost danger') : '');
+      case 'selesai': return a('pay', 'Terima Pembayaran', 'cash', 'primary') + (o.hp ? a('wa', 'Kabari Pelanggan (WA)', 'chat', 'wa') : '') + a('print', 'Cetak Tagihan', 'printer') + a('struk', 'Struk Termal', 'printer') + a('reopen', 'Buka Kembali', 'undo', 'ghost');
+      case 'lunas': return a('receipt', 'Kuitansi PDF & WhatsApp', 'receipt', 'primary') + a('struk', 'Struk Termal (Bluetooth)', 'printer') + a('print', 'Cetak Nota', 'printer') + (isAdmin() ? a('unpay', 'Batalkan Pembayaran', 'undo', 'ghost danger') : a('koreksi', 'Ajukan Koreksi (salah input)', 'edit', 'ghost')) + (isSuper() ? a('delete', 'Hapus WO (Management)', 'trash', 'ghost danger') : '');
       case 'batal': return a('reactivate', 'Aktifkan Lagi', 'undo', 'dark') + (isAdmin() ? a('delete', 'Hapus WO', 'trash', 'ghost danger') : '');
       default: return '';
     }
@@ -1265,6 +1272,7 @@ async function pageOrder(id) {
         await setStatus(jual ? 'draft' : 'selesai', { paidAt: '', dibayar: 0, kembali: 0, metodeBayar: '', kasir: '', receiptId: '', ...(jual ? { stokDipotong: false } : {}) });
       } else if (a === 'koreksi') { orderCorrection(o); }
       else if (a === 'print') { printNota(o); }
+      else if (a === 'struk') { strukDialog(o); }
       else if (a === 'receipt') { receiptModal(o); }
       else if (a === 'wa') { window.open(waLink(o.hp, waMessage(o)), '_blank', 'noopener'); }
       else if (a === 'track') { window.open(waLink(o.hp, trackWaText(o)), '_blank', 'noopener'); audit('Kirim link cek status', `${o.no} · ${o.nopol}`); }
@@ -2038,7 +2046,7 @@ function receiptWaText(o, url) {
   return `Halo ${o.customerNama}, terima kasih telah servis di ${S.settings.nama}.\n\n`
     + `*KUITANSI PEMBAYARAN*\nNo: ${'KW' + String(o.no).replace(/^WO/, '')}\nKendaraan: ${o.nopol} (${o.kendaraan || '-'})\n`
     + `Total: *${rp(o.total)}* — LUNAS (${o.metodeBayar || '-'})\n\n`
-    + `Lihat & unduh kuitansi PDF:\n${url}\n\nSemoga motornya nyaman dipakai. Sampai jumpa di servis berikutnya!`;
+    + `Lihat & unduh kuitansi PDF:\n${url}\n\nSemoga kendaraannya nyaman dipakai. Sampai jumpa di servis berikutnya!`;
 }
 
 function receiptModal(o, justPaid = false) {
@@ -2063,6 +2071,7 @@ function receiptModal(o, justPaid = false) {
         <button type="button" class="kw-opt" data-k="dl">${icon('download')}<b>Unduh PDF</b><small>Simpan kuitansi ke perangkat</small></button>
         <button type="button" class="kw-opt" data-k="view">${icon('receipt')}<b>Lihat kuitansi online</b><small>Halaman verifikasi + QR code</small></button>
         <button type="button" class="kw-opt" data-k="printkw">${icon('printer')}<b>Cetak kuitansi</b><small>Kuitansi resmi ½ A4 — 1 lembar atau 2 rangkap</small></button>
+        <button type="button" class="kw-opt" data-k="struk">${icon('printer')}<b>Struk printer termal</b><small>Bluetooth langsung · 80 mm / 58 mm · PDF struk</small></button>
         <button type="button" class="kw-opt" data-k="print">${icon('printer')}<b>Cetak nota rincian</b><small>½ A4 — 1 lembar atau 2 rangkap</small></button>
       </div>`,
     onOpen(form) {
@@ -2087,14 +2096,17 @@ function receiptModal(o, justPaid = false) {
           window.open(url, '_blank', 'noopener');
         } else if (k === 'printkw') { await prep; printKuitansi(rec, url); }
         else if (k === 'print') printNota(o);
+        else if (k === 'struk') strukDialog(o);
       }));
     },
   });
 }
 
+const jk = (o) => (o?.jenisKend === 'mobil' ? 'mobil' : 'motor');
+
 function trackWaText(o) {
   const st = S.settings;
-  return `Halo ${o.customerNama}, motor ${o.nopol} (${o.kendaraan || '-'}) sudah kami terima di ${st.nama}.\n\n`
+  return `Halo ${o.customerNama}, ${jk(o)} ${o.nopol} (${o.kendaraan || '-'}) sudah kami terima di ${st.nama}.\n\n`
     + `No. work order: ${o.no}\nKeluhan: ${o.keluhan || '-'}${o.estimasi ? `\nEstimasi selesai: ${fmtDT(o.estimasi)}` : ''}\n\n`
     + `Pantau status servis secara langsung di:\n${trackUrl(o.nopol)}\n(masukkan No. HP ini & No. Polisi ${o.nopol})\n\nTerima kasih.`;
 }
@@ -2105,7 +2117,7 @@ function waMessage(o) {
   if (o.status === 'lunas')
     return `Halo ${o.customerNama}, terima kasih telah servis di ${st.nama}.\n\nNo. nota: ${o.no}\nKendaraan: ${o.nopol} (${o.kendaraan})\nTotal: ${rp(o.total)} — LUNAS\n\nSemoga motornya nyaman dipakai. Sampai jumpa di servis berikutnya!`;
   const rincian = (o.items || []).map((i) => `- ${i.nama} x${i.qty}: ${rp(i.qty * i.harga)}`).join('\n');
-  return `Halo ${o.customerNama}, motor ${o.nopol} (${o.kendaraan}) sudah SELESAI diservis di ${st.nama}.\n\nRincian:\n${rincian}${o.diskon ? `\n- Diskon: -${rp(o.diskon)}` : ''}\nTotal: ${rp(o.total)}\n\nSilakan diambil${st.jamBuka ? ` (jam buka ${st.jamBuka})` : ''}.\nDetail & status servis: ${trackUrl(o.nopol)}\n\nTerima kasih.`;
+  return `Halo ${o.customerNama}, ${jk(o)} ${o.nopol} (${o.kendaraan}) sudah SELESAI diservis di ${st.nama}.\n\nRincian:\n${rincian}${o.diskon ? `\n- Diskon: -${rp(o.diskon)}` : ''}\nTotal: ${rp(o.total)}\n\nSilakan diambil${st.jamBuka ? ` (jam buka ${st.jamBuka})` : ''}.\nDetail & status servis: ${trackUrl(o.nopol)}\n\nTerima kasih.`;
 }
 
 /* =========================================================
@@ -2169,7 +2181,7 @@ function printNota(o) {
       <div class="nt-info">
         ${box(jual ? 'Pembeli' : 'Pelanggan', [['Nama', esc(o.customerNama || 'Umum')], ['No. HP', esc(o.hp || '-')]])}
         ${jual ? box('Transaksi', [['Jenis', 'Penjualan sparepart'], ['Kasir', esc(showName(o.kasir || S.staff?.nama || '') || '-')]])
-          : box('Kendaraan', [['No. Polisi', `<i class="nt-plate">${esc(o.nopol)}</i>`], ['Tipe', esc(o.kendaraan || '-')], ['Kilometer', o.km ? num(o.km) + ' km' : '-']])}
+          : box('Kendaraan', [['No. Polisi', `<i class="nt-plate">${esc(o.nopol)}</i>`], ['Tipe', `${o.jenisKend === 'mobil' ? 'Mobil' : 'Motor'} · ${esc(o.kendaraan || '-')}`], ['Kilometer', o.km ? num(o.km) + ' km' : '-']])}
         ${jual ? '' : box('Pekerjaan', [['Mekanik', esc(o.mechanicNama || '-')], ['Keluhan', esc(o.keluhan || '-')]])}
       </div>
       <table class="nt-items"><thead><tr><th>#</th><th>Uraian</th><th>Qty</th><th>Harga</th><th>Jumlah</th></tr></thead>
@@ -2193,6 +2205,95 @@ function printNota(o) {
     </div>
   </div>`;
   choosePrint(o.status === 'lunas' ? 'Cetak Nota (½ A4)' : o.status === 'selesai' ? 'Cetak Tagihan (½ A4)' : 'Cetak Estimasi (½ A4)', build, items.length, 8);
+}
+
+/* =========================================================
+   STRUK PRINTER TERMAL (80 mm / 58 mm, Bluetooth)
+   ========================================================= */
+function strukFromOrder(o) {
+  const st = S.settings, items = (o.items || []).map((i) => ({ nama: i.nama, qty: i.qty, harga: i.harga, diskon: itemDisc(o, i), type: i.type }));
+  const jenis = isJual(o) ? 'PENJUALAN' : 'SERVIS';
+  return {
+    kind: 'nota', title: o.status === 'lunas' ? `NOTA ${jenis}` : o.status === 'selesai' ? `TAGIHAN ${jenis}` : `ESTIMASI ${jenis}`,
+    bengkel: st, no: o.no, tanggal: o.paidAt || o.createdAt, status: o.status, customerNama: o.customerNama, hp: o.hp,
+    nopol: isJual(o) ? '' : o.nopol, jenisKend: o.jenisKend, kendaraan: o.kendaraan, km: o.km, mekanik: o.mechanicNama, keluhan: o.keluhan,
+    items, subtotal: sum(items, (i) => i.qty * i.harga), diskonItem: sum(items, (i) => i.diskon), diskon: Number(o.diskon) || 0, total: calcTotal(o),
+    metodeBayar: o.metodeBayar, dibayar: o.dibayar, kembali: o.kembali, catatan: o.catatan, host: location.host,
+  };
+}
+const strukFromReceipt = (r, url) => ({
+  kind: 'kuitansi', bengkel: r.bengkel || S.settings, no: r.receiptNo, orderNo: r.orderNo, tanggal: r.tanggal, status: 'lunas',
+  customerNama: r.customerNama, hp: r.hp, nopol: r.jenis === 'jual' ? '' : r.nopol, jenisKend: r.jenisKend, kendaraan: r.kendaraan, km: r.km, mekanik: r.mechanicNama,
+  items: r.items, subtotal: r.subtotal, diskonItem: r.diskonItem, diskon: r.diskon, total: r.total, metodeBayar: r.metodeBayar, dibayar: r.dibayar, kembali: r.kembali,
+  kasir: showName(r.kasir), catatan: r.catatan, url, host: location.host,
+});
+
+function strukDialog(o) {
+  const lunas = o.status === 'lunas';
+  const st = { size: String(S.settings.strukDefault || '80') === '58' ? '58' : '80', kind: lunas ? 'kuitansi' : 'nota', logo: S.settings.strukLogo !== 'tidak' };
+  let kwData = null;
+  const getData = async () => {
+    if (st.kind === 'nota') return strukFromOrder(o);
+    if (!kwData) { o.id ||= (location.hash.split('/')[1] || ''); const rid = await ensureReceipt(o); kwData = strukFromReceipt(buildReceipt(o, S.settings, S.staff?.nama), receiptUrl(rid)); }
+    return kwData;
+  };
+  const model = async () => TH.buildStruk(await getData());
+  const bt = TH.btSupported();
+  modal({
+    title: 'Struk Printer Termal', hideSubmit: true, wide: true,
+    body: `<div class="struk-ui">
+      <div class="struk-ctl">
+        ${lunas ? `<div class="field"><span>Jenis struk</span><div class="seg" id="stKind"><button type="button" data-v="kuitansi" class="on">Kuitansi (bukti bayar)</button><button type="button" data-v="nota">Nota rincian</button></div></div>` : ''}
+        <div class="field"><span>Ukuran kertas</span><div class="seg" id="stSize"><button type="button" data-v="80">80 mm</button><button type="button" data-v="58">58 mm / 50 mm</button></div>
+          <small class="muted">Default diatur di Pengaturan › Profil Bengkel.</small></div>
+        <div class="struk-btns">
+          <button type="button" class="btn primary lg block" data-p="bt" ${bt ? '' : 'disabled'}>${icon('printer')}Cetak via Bluetooth</button>
+          <div class="muted small" id="btInfo">${bt ? (TH.btName() ? `Printer: <b>${esc(TH.btName())}</b> · <a href="#" id="btNew">ganti printer</a>` : 'Pertama kali: pilih printer termal dari daftar Bluetooth.') : 'Browser ini tidak mendukung Bluetooth langsung (gunakan Chrome di Android/PC). Pakai RawBT atau PDF.'}</div>
+          <button type="button" class="btn lg block" data-p="rawbt">${icon('printer')}Cetak via aplikasi RawBT (Android)</button>
+          <button type="button" class="btn lg block" data-p="pdf">${icon('download')}Unduh PDF struk</button>
+          <button type="button" class="btn ghost block" data-p="sys">${icon('printer')}Printer sistem / USB</button>
+        </div>
+        <details class="muted small"><summary>Tips printer Bluetooth</summary>
+          <ul><li><b>Cetak via Bluetooth</b>: untuk printer yang mendukung Bluetooth LE (BLE) — langsung dari Chrome, tanpa aplikasi.</li>
+          <li>Printer tidak muncul di daftar? Banyak printer murah hanya Bluetooth klasik: pasang aplikasi <b>RawBT</b> (Play Store), sandingkan printer di RawBT sekali, lalu pakai tombol <b>RawBT</b>.</li>
+          <li><b>PDF struk</b> bisa dibagikan ke aplikasi printer lain atau dicetak ulang.</li>
+          <li>iPhone/iPad: gunakan PDF struk lalu cetak lewat aplikasi printer.</li></ul></details>
+      </div>
+      <div class="struk-prev" id="stPrev"><div class="spinner"></div></div>
+    </div>`,
+    onOpen(form) {
+      const prev = $('#stPrev', form);
+      const segs = (id, key) => { const el = $(id, form); if (!el) return; const mark = () => el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === st[key])); mark();
+        el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; st[key] = b.dataset.v; mark(); draw(); }; };
+      const draw = async () => {
+        prev.innerHTML = '<div class="spinner"></div>';
+        try { await loadLibs(); prev.innerHTML = `<style>${TH.STRUK_CSS}</style>` + TH.toHTML(await model(), st.size, { logo: st.logo }); }
+        catch (e) { prev.innerHTML = `<div class="hint err">${esc(e.message)}</div>`; }
+      };
+      segs('#stSize', 'size'); segs('#stKind', 'kind'); draw();
+      const busy = async (btn, fn) => { const t = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spinner sm"></span> Memproses…'; try { await fn(); } catch (e) { if (e?.name !== 'NotFoundError') toast(e.message || 'Gagal mencetak', 'err'); } finally { btn.disabled = false; btn.innerHTML = t; } };
+      const btNew = $('#btNew', form);
+      if (btNew) btNew.onclick = (e) => { e.preventDefault(); const b = form.querySelector('[data-p=bt]'); busy(b, async () => { await TH.btConnect(true); $('#btInfo', form).innerHTML = `Printer: <b>${esc(TH.btName())}</b>`; toast('Printer tersambung'); }); };
+      form.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => busy(b, async () => {
+        await loadLibs();
+        const m = await model(), p = b.dataset.p;
+        if (p === 'bt') {
+          const bytes = await TH.toEscPos(m, st.size, { logo: st.logo });
+          await TH.btPrint(bytes, { onProgress: (f) => (b.innerHTML = `<span class="spinner sm"></span> Mengirim ${Math.round(f * 100)}%`) });
+          $('#btInfo', form).innerHTML = `Printer: <b>${esc(TH.btName())}</b> · <a href="#" id="btNew2">ganti printer</a>`;
+          $('#btNew2', form).onclick = (e) => { e.preventDefault(); busy(b, () => TH.btConnect(true)); };
+          toast('Struk terkirim ke printer'); audit('Cetak struk Bluetooth', `${o.no} · ${st.kind} · ${st.size} mm`);
+        } else if (p === 'rawbt') {
+          location.href = TH.rawbtUrl(await TH.toEscPos(m, st.size, { logo: st.logo }));
+        } else if (p === 'pdf') {
+          const blob = await TH.toPDF(m, st.size, { logo: st.logo });
+          const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+          a.download = `Struk-${st.kind === 'kuitansi' ? 'Kuitansi' : 'Nota'}-${o.no}-${st.size}mm.pdf`;
+          document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+        } else if (p === 'sys') TH.printSystem(m, st.size, { logo: st.logo });
+      })));
+    },
+  });
 }
 
 async function printKuitansi(r, url) {
@@ -2281,8 +2382,9 @@ const CUSTOMER_FIELDS = [
   { name: 'alamat', label: 'Alamat', type: 'textarea', rows: 2, full: true },
 ];
 const VEHICLE_FIELDS = [
+  { name: 'jenisKend', label: 'Jenis kendaraan', type: 'select', options: [['motor', 'Motor'], ['mobil', 'Mobil']] },
   { name: 'nopol', label: 'No. Polisi', required: true, attrs: 'class="upper"' },
-  { name: 'merk', label: 'Merk', placeholder: 'Honda' },
+  { name: 'merk', label: 'Merk', placeholder: 'Honda / Toyota' },
   { name: 'tipe', label: 'Tipe / Model', placeholder: 'Vario 125' },
   { name: 'tahun', label: 'Tahun', type: 'number', min: 1970 },
   { name: 'warna', label: 'Warna' },
@@ -3097,7 +3199,7 @@ async function pageMekPay() {
           ], d.payments) : '<p class="muted small pad">Belum ada pembayaran pada periode ini.</p>'}
         </section>
       </div>
-      <section class="card flush"><div class="card-head pad"><h2>Komisi per Motor</h2></div>
+      <section class="card flush"><div class="card-head pad"><h2>Komisi per Kendaraan</h2></div>
         ${lunasRows.length ? table([
           { label: 'Tanggal', render: (r) => `${fmtDate(r.tanggal)}<div class="muted small">${esc(r.no)}</div>` },
           { label: 'Kendaraan', render: (r) => `${plate(r.nopol)}<div class="small">${esc(r.kendaraan || '')}</div>` },
@@ -3434,7 +3536,7 @@ async function pageMyPay() {
    diingatkanUntuk (= servisTerakhir saat diingatkan), ingatOff (jangan ingatkan).
    Query hanya satu kolom (servisTerakhir) → tanpa index tambahan.
    ========================================================= */
-const INGAT_TPL = 'Halo {nama}, salam dari {bengkel}.\n\nMotor {nopol} ({motor}) terakhir servis pada {tanggal}{servis}. Sudah waktunya servis berkala agar motor tetap prima dan aman dipakai.\n\nBooking jadwal servis di sini:\n{link}\n\nTerima kasih.\n(Balas STOP jika tidak ingin menerima pengingat)';
+const INGAT_TPL = 'Halo {nama}, salam dari {bengkel}.\n\nKendaraan {nopol} ({motor}) terakhir servis pada {tanggal}{servis}. Sudah waktunya servis berkala agar motor tetap prima dan aman dipakai.\n\nBooking jadwal servis di sini:\n{link}\n\nTerima kasih.\n(Balas STOP jika tidak ingin menerima pengingat)';
 const ingatHari = () => Math.max(7, Number(S.settings.ingatHari) || 60);
 const vehServisPatch = (o) => ({
   servisTerakhir: o.paidAt || nowISO(), servisKm: Number(o.km) || 0,
@@ -3470,7 +3572,7 @@ async function pageReminder() {
   let tab = 'perlu', rows = [], extra = 180;
   view.innerHTML = `<div class="hint">${icon('bell')}<div>Konsumen yang servis terakhirnya sudah lewat <b>${ingatHari()} hari</b>. Tekan <b>Kirim WA</b> — pesan sudah terisi, tinggal tekan kirim di WhatsApp. Kirim satu per satu agar nomor bengkel aman.</div></div>
     <div class="tabs" id="tabs"></div>
-    <div class="toolbar"><div class="search">${icon('search')}<input id="q" type="search" placeholder="Cari nama, no. polisi, motor…"></div>
+    <div class="toolbar"><div class="search">${icon('search')}<input id="q" type="search" placeholder="Cari nama, no. polisi, kendaraan…"></div>
       <select id="rng" class="inline-select"><option value="180">Jatuh tempo ≤ 6 bulan</option><option value="365">≤ 1 tahun</option><option value="730">≤ 2 tahun</option></select></div>
     <div id="list"><div class="loading"><div class="spinner"></div></div></div>`;
   const load = async () => {
@@ -3735,6 +3837,8 @@ async function pageSettings() {
           { name: 'alamat', label: 'Alamat', type: 'textarea', rows: 2, full: true },
           { name: 'hp', label: 'No. Telp / WhatsApp bengkel', type: 'tel' },
           { name: 'kota', label: 'Kota (untuk tanggal kuitansi)', placeholder: 'mis. Bekasi' },
+          { name: 'strukDefault', label: 'Ukuran struk termal (default)', type: 'select', options: [['80', '80 mm (standar)'], ['58', '58 mm / 50 mm (kecil)']] },
+          { name: 'strukLogo', label: 'Logo di struk termal', type: 'select', options: [['ya', 'Cetak logo'], ['tidak', 'Tanpa logo (lebih cepat)']] },
           { name: 'jamBuka', label: 'Jam buka', placeholder: 'Senin–Sabtu, 08.00–17.00' },
           { name: 'jamTutupKas', label: 'Jam pengingat tutup kas', type: 'time', placeholder: '17:00' },
           { name: 'tanggalGajian', label: 'Tanggal gajian (gaji + komisi)', type: 'number', min: 1, attrs: 'max="31"', placeholder: '30' },
@@ -3797,7 +3901,7 @@ async function pageSettings() {
     if (!isAdmin()) return;
     const d = formData(e.target);
     await db.set('settings', 'bengkel', d);
-    audit('Ubah profil bengkel', d.nama, diffText(S.settings, d, ['nama', 'alamat', 'hp', 'kota', 'jamBuka', 'jamTutupKas', 'tanggalGajian', 'catatanNota']));
+    audit('Ubah profil bengkel', d.nama, diffText(S.settings, d, ['nama', 'alamat', 'hp', 'kota', 'strukDefault', 'strukLogo', 'jamBuka', 'jamTutupKas', 'tanggalGajian', 'catatanNota']));
     S.settings = { ...S.settings, ...d };
     toast('Profil bengkel disimpan');
   });

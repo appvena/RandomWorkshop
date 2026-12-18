@@ -1,6 +1,12 @@
 // Riwayat versi — Random Workshop · Copyright © SRISP 2026
-export const VERSION = '3.1.0';
+export const VERSION = '3.2.0';
 export const CHANGELOG = [
+  { v: '3.2.0', d: '18 Des 2026', items: [
+    'Bengkel Motor & Mobil: pilihan jenis kendaraan (Motor/Mobil) di Servis Baru, data kendaraan, booking online, nota, kuitansi & cek status',
+    'Struk printer termal 80 mm (default) & 58 mm/50 mm: cetak Bluetooth langsung dari Chrome, via aplikasi RawBT, PDF struk, atau printer sistem',
+    'Struk Kuitansi & struk Nota dibedakan jelas (KUITANSI + LUNAS/PAID + QR vs NOTA "bukan bukti pembayaran")',
+    'Pengaturan › Profil Bengkel: ukuran struk default & logo di struk',
+  ] },
   { v: '3.1.0', d: '14 Des 2026', items: [
     'Halaman depan randomworkshop.web.id kini langsung untuk konsumen cek status kendaraan; login staf pindah ke staf.html (tombol kecil "Staf" di samping "Management")',
     'Latar halaman depan: jam digital LED 7-segmen miring (pengganti roda gigi)',

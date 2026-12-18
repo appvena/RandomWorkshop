@@ -1084,3 +1084,23 @@ html[data-theme=light] .login-hero .speed { background:
   .home .login-hero { gap: 18px; }
 }
 @media (max-width: 520px) { .mini-btn span { display: none; } .mini-btn { width: 32px; justify-content: center; padding: 0; } }
+
+/* ---------- v3.2 — pilihan Motor / Mobil ---------- */
+.jk-seg { margin: 0 0 14px; }
+.jk-seg label { position: relative; cursor: pointer; }
+.jk-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.jk-seg span { display: block; padding: 8px 18px; border-radius: 3px; font: 700 13px var(--body); color: var(--muted); }
+.jk-seg input:checked + span { background: var(--acc); color: var(--on-acc); }
+.jk-seg input:focus-visible + span { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+/* ---------- v3.2 — dialog struk termal ---------- */
+.struk-ui { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: start; }
+.struk-ctl { display: grid; gap: 14px; }
+.struk-ctl .field > span { display: block; margin-bottom: 6px; }
+.struk-btns { display: grid; gap: 8px; }
+.struk-btns .btn { justify-content: center; }
+.struk-ctl details ul { padding-left: 18px; margin: 6px 0 0; }
+.struk-prev { background: #d9d9d6; padding: 14px; border-radius: 4px; max-height: 70vh; overflow: auto; display: flex; justify-content: center; min-width: 220px; }
+.struk-prev .struk { box-shadow: 0 6px 20px rgba(0, 0, 0, .25); padding-top: 3mm; padding-bottom: 6mm; }
+.spinner.sm { width: 14px; height: 14px; border-width: 2px; display: inline-block; vertical-align: -2px; }
+@media (max-width: 760px) { .struk-ui { grid-template-columns: 1fr; } .struk-prev { max-height: 52vh; } }

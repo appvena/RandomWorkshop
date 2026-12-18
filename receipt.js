@@ -53,7 +53,7 @@ export function buildReceipt(o, st, kasir) {
     receiptNo: 'KW' + String(o.no || '').replace(/^WO/, ''),
     orderNo: o.no, orderId: o.id || '',
     tanggal: o.paidAt || new Date().toISOString(),
-    customerNama: o.customerNama || '', hp: o.hp || '', nopol: o.nopol || '', kendaraan: o.kendaraan || '', km: Number(o.km) || 0, noMesin: o.noMesin || '',
+    customerNama: o.customerNama || '', hp: o.hp || '', jenisKend: o.jenisKend === 'mobil' ? 'mobil' : 'motor', nopol: o.nopol || '', kendaraan: o.kendaraan || '', km: Number(o.km) || 0, noMesin: o.noMesin || '',
     mechanicNama: o.mechanicNama || '', keluhan: o.keluhan || '', catatan: o.catatan || '',
     jenis: o.jenis || 'servis', items, subtotal, diskonItem, diskon: Number(o.diskon) || 0, total: Number(o.total) || 0,
     metodeBayar: o.metodeBayar || '', dibayar: Number(o.dibayar) || 0, kembali: Number(o.kembali) || 0,
@@ -81,13 +81,13 @@ export function barcodeSvg(text) {
 /* =============================================================
    KUITANSI RESMI — dipakai bersama oleh PDF, cetak ½ A4 & halaman online
    ============================================================= */
-export const BRAND_TAG = 'Bengkel & Servis Sepeda Motor';
+export const BRAND_TAG = 'Bengkel & Servis Motor · Mobil';
 const fmtTgl = (iso) => (iso ? new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '-');
 const fmtJam = (iso) => (iso ? new Date(iso).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '');
 const hostOf = (url) => { try { return new URL(url).host; } catch { return ''; } };
 export const forText = (r) => (r.jenis === 'jual'
   ? `Pembelian sparepart sesuai rincian di bawah ini, No. Transaksi ${r.orderNo}`
-  : `Jasa servis & sparepart sepeda motor ${r.nopol} (${r.kendaraan || '-'}), Work Order No. ${r.orderNo}`);
+  : `Jasa servis & sparepart ${r.jenisKend === 'mobil' ? 'mobil' : 'sepeda motor'} ${r.nopol} (${r.kendaraan || '-'}), Work Order No. ${r.orderNo}`);
 const vehInfo = (r) => (r.jenis === 'jual'
   ? [['Jenis', 'Penjualan sparepart'], ['Jumlah item', String((r.items || []).length)], ['Metode bayar', r.metodeBayar || '-']]
   : [['No. Polisi', r.nopol || '-'], ['Kendaraan', r.kendaraan || '-'], ['No. HP', r.hp || '-'], ['Kilometer', r.km ? num(r.km) + ' km' : '-'], ['Mekanik', r.mechanicNama || '-']]);

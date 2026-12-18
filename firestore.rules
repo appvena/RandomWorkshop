@@ -45,7 +45,7 @@ service cloud.firestore {
     // ---- Booking online ----
     match /bookings/{id} {
       allow create: if isStaff() || (
-        request.resource.data.keys().hasOnly(['nama','hp','nopol','kendaraan','tanggal','jam','keluhan','status','createdAt','updatedAt'])
+        request.resource.data.keys().hasOnly(['nama','hp','nopol','kendaraan','jenisKend','tanggal','jam','keluhan','status','createdAt','updatedAt'])
         && request.resource.data.keys().hasAll(['nama','hp','nopol','tanggal','jam','keluhan','status'])
         && request.resource.data.status == 'baru'
         && request.resource.data.nama is string && request.resource.data.nama.size() > 0 && request.resource.data.nama.size() <= 80
@@ -74,7 +74,7 @@ service cloud.firestore {
     match /tracking/{id} {
       allow get: if true;
       allow list: if false;
-      allow create, update: if isStaff() && request.resource.data.keys().hasOnly(['v','nopol','kendaraan','noMesin','nama','orders','syncedAt','updatedAt']);
+      allow create, update: if isStaff() && request.resource.data.keys().hasOnly(['v','nopol','jenisKend','kendaraan','noMesin','nama','orders','syncedAt','updatedAt']);
       allow delete: if isStaff();
     }
 

@@ -2,7 +2,7 @@
   "id": "./index.html",
   "name": "Random Workshop",
   "short_name": "Random WS",
-  "description": "Cek status servis motor & booking di Random Workshop",
+  "description": "Cek status servis motor & mobil serta booking di Random Workshop",
   "start_url": "./index.html",
   "lang": "id",
   "scope": "./",

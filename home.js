@@ -21,7 +21,7 @@ let st = { nama: 'Random Workshop' };
 let stop = null;
 
 const STEPS = [
-  ['antri', 'Diterima', 'Motor masuk antrean'],
+  ['antri', 'Diterima', 'Kendaraan masuk antrean'],
   ['dikerjakan', 'Dikerjakan', 'Mekanik sedang menangani'],
   ['selesai', 'Selesai', 'Siap diambil'],
   ['lunas', 'Diambil', 'Pembayaran lunas'],
@@ -95,11 +95,11 @@ function render(d, hp, nopol) {
       <h2>Data tidak ditemukan</h2>
       <p>Tidak ada data servis untuk <b>${esc(nopol)}</b> dengan No. HP <b>${esc(hp)}</b>.</p>
       <ul class="trk-tips">
-        <li>Pastikan No. HP sama dengan yang Anda berikan saat menyerahkan motor.</li>
+        <li>Pastikan No. HP sama dengan yang Anda berikan saat menyerahkan kendaraan.</li>
         <li>Periksa kembali penulisan No. Polisi.</li>
-        <li>Data baru tampil setelah motor Anda didaftarkan oleh petugas bengkel.</li>
+        <li>Data baru tampil setelah kendaraan Anda didaftarkan oleh petugas bengkel.</li>
       </ul>
-      <div class="trk-actions">${waBengkel(`Halo ${st.nama}, saya ingin menanyakan status servis motor ${nopol}.`)}<a class="btn lg" href="booking.html">Booking Servis</a></div>
+      <div class="trk-actions">${waBengkel(`Halo ${st.nama}, saya ingin menanyakan status servis kendaraan ${nopol}.`)}<a class="btn lg" href="booking.html">Booking Servis</a></div>
     </div>`;
     return;
   }
@@ -109,13 +109,13 @@ function render(d, hp, nopol) {
   res.innerHTML = `
     <section class="card trk-veh">
       <div class="trk-plate">${esc(d.nopol)}</div>
-      <div class="trk-veh-info"><b>${esc(d.kendaraan || 'Kendaraan')}</b><span>Pemilik: ${esc(d.nama || '-')}${d.noMesin ? ` · No. mesin ${esc(d.noMesin)}` : ''}</span></div>
+      <div class="trk-veh-info"><b>${d.jenisKend === 'mobil' ? '🚗' : '🏍️'} ${esc(d.kendaraan || 'Kendaraan')}</b><span>Pemilik: ${esc(d.nama || '-')}${d.noMesin ? ` · No. mesin ${esc(d.noMesin)}` : ''}</span></div>
       <div class="trk-live" title="Halaman ini diperbarui otomatis"><i></i>Live</div>
     </section>
     ${cur ? current(cur) : ''}
     ${hist.length ? `<section class="card"><h2>Riwayat Servis</h2><div class="trk-hist">${hist.map(histRow).join('')}</div></section>` : ''}
     <div class="trk-actions">
-      ${waBengkel(`Halo ${st.nama}, saya ingin menanyakan servis motor ${d.nopol}${cur ? ` (No. ${cur.no})` : ''}.`)}
+      ${waBengkel(`Halo ${st.nama}, saya ingin menanyakan servis kendaraan ${d.nopol}${cur ? ` (No. ${cur.no})` : ''}.`)}
       <a class="btn lg" href="booking.html">Booking Servis Berikutnya</a>
       <button type="button" class="btn ghost lg" id="other">Cek kendaraan lain</button>
     </div>
@@ -127,9 +127,9 @@ function current(o) {
   const idx = o.status === 'batal' ? -1 : STEPS.findIndex((s) => s[0] === o.status);
   const times = { antri: o.masukAt, dikerjakan: o.mulaiAt, selesai: o.selesaiAt, lunas: o.paidAt };
   const msg = {
-    antri: 'Motor Anda sudah kami terima dan sedang menunggu giliran pengerjaan.',
-    dikerjakan: `Motor Anda sedang dikerjakan${o.mekanik ? ` oleh mekanik <b>${esc(o.mekanik)}</b>` : ''}.`,
-    selesai: `Servis sudah <b>selesai</b>. Motor siap diambil${st.jamBuka ? ` pada jam buka (${esc(st.jamBuka)})` : ''}.`,
+    antri: 'Kendaraan Anda sudah kami terima dan sedang menunggu giliran pengerjaan.',
+    dikerjakan: `Kendaraan Anda sedang dikerjakan${o.mekanik ? ` oleh mekanik <b>${esc(o.mekanik)}</b>` : ''}.`,
+    selesai: `Servis sudah <b>selesai</b>. Kendaraan siap diambil${st.jamBuka ? ` pada jam buka (${esc(st.jamBuka)})` : ''}.`,
     lunas: 'Servis selesai dan pembayaran sudah lunas. Terima kasih atas kepercayaan Anda!',
     batal: 'Work order ini dibatalkan. Hubungi bengkel untuk informasi lebih lanjut.',
   }[o.status] || '';

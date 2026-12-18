@@ -49,7 +49,7 @@ export async function syncTracking(db, hp, nopol) {
   if (!rows.length) { await db.remove('tracking', key).catch(() => {}); return; }
   const last = rows[0];
   await db.set('tracking', key, {
-    v: 1, nopol: last.nopol || '', kendaraan: last.kendaraan || '', noMesin: last.noMesin ? String(last.noMesin).slice(0, 3) + '•••' + String(last.noMesin).slice(-2) : '',
+    v: 1, nopol: last.nopol || '', jenisKend: last.jenisKend === 'mobil' ? 'mobil' : 'motor', kendaraan: last.kendaraan || '', noMesin: last.noMesin ? String(last.noMesin).slice(0, 3) + '•••' + String(last.noMesin).slice(-2) : '',
     nama: last.customerNama || '', orders: rows.map(publicOrder), syncedAt: new Date().toISOString(),
   });
 }

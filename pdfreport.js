@@ -125,7 +125,7 @@ export async function mechanicReportPDF(d) {
     y += 8;
   };
 
-  await drawTable('Motor yang dikerjakan', [
+  await drawTable('Kendaraan yang dikerjakan', [
     { label: 'TANGGAL', w: 23 }, { label: 'NO. WO', w: 31 }, { label: 'KENDARAAN', w: 32 }, { label: 'KONSUMEN', w: 26 },
     { label: 'PEKERJAAN', w: 40 }, { label: 'STATUS', w: 21 }, { label: 'JASA', w: 21, align: 'right' }, { label: 'KOMISI', w: 21, align: 'right', bold: true },
   ], d.rows.map((r) => [fmtDate(r.tanggal), r.no, `${r.nopol}\n${r.kendaraan || ''}`, r.konsumen, r.pekerjaan, r.status, rp(r.jasa), r.komisi ? rp(r.komisi) : '-']),

@@ -34,7 +34,7 @@ booking.html          ← booking online untuk pelanggan
 cek-servis.html       ← pengalihan ke index.html (untuk link lama)
 kuitansi.html         ← kuitansi resmi online (verifikasi via QR)
 style.css
-app.js  db.js  util.js  pwa.js  theme.js  receipt.js  booking.js  kuitansi.js  home.js  rest.js  ledclock.js  tracking.js
+app.js  db.js  util.js  pwa.js  theme.js  receipt.js  thermal.js  booking.js  kuitansi.js  home.js  rest.js  ledclock.js  tracking.js
 lib-jspdf.js  lib-qrcode.js  lib-barcode.js   ← library PDF, QR code & barcode
 firebase-config.js    ← sudah berisi config project randomworkshop-7a042
 sw.js  manifest.json  manifest-staf.json  ← PWA (konsumen & staf, layar penuh)
@@ -262,3 +262,12 @@ Wajib: tempel ulang `firestore.rules` › **Publish** (koleksi baru `tracking`).
 - Staf yang memasang aplikasi di HP: buka `staf.html` lalu **Install Aplikasi** — muncul sebagai "RW Staf", terpisah dari aplikasi konsumen.
 - Halaman konsumen & kuitansi membaca data lewat Firestore REST API (tanpa SDK) agar ringan. Jika kelak mengaktifkan **App Check enforcement** untuk Firestore, halaman ini perlu disesuaikan.
 - Layar penuh: aktif otomatis setelah sentuhan/klik pertama (aturan browser). Di iPhone, layar penuh hanya bisa lewat **Bagikan › Tambah ke Layar Utama**.
+
+## Pembaruan v3.2
+Wajib: tempel ulang `firestore.rules` › **Publish** (kolom baru `jenisKend` untuk booking & cek status).
+- **Motor & Mobil**: pilihan jenis kendaraan di Servis Baru, data kendaraan, booking online, nota, kuitansi, dan halaman cek status.
+- **Struk printer termal** 80 mm (default) / 58 mm (±50 mm area cetak):
+  - *Cetak via Bluetooth* — Web Bluetooth + ESC/POS, langsung dari Chrome Android/PC ke printer Bluetooth LE (tidak didukung Safari/iPhone).
+  - *Cetak via RawBT* — untuk printer Bluetooth klasik (SPP) di Android; pasang aplikasi RawBT dari Play Store.
+  - *PDF struk* — lebar 80/58 mm, panjang menyesuaikan isi.
+  - Ukuran default & logo di struk: **Pengaturan › Profil Bengkel**.

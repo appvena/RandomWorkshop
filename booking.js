@@ -51,7 +51,7 @@ f.addEventListener('submit', async (e) => {
   btn.disabled = true;
   btn.textContent = 'Mengirim…';
   const d = {
-    nama: f.nama.value.trim(), hp: f.hp.value.trim(), nopol: plateCanon(f.nopol.value), kendaraan: f.kendaraan.value.trim(),
+    nama: f.nama.value.trim(), hp: f.hp.value.trim(), nopol: plateCanon(f.nopol.value), kendaraan: f.kendaraan.value.trim(), jenisKend: f.jenisKend?.value === 'mobil' ? 'mobil' : 'motor',
     tanggal: f.tanggal.value, jam: f.jam.value, keluhan: f.keluhan.value.trim(), status: 'baru',
   };
   // Jebakan bot: kolom tersembunyi "website" hanya diisi oleh robot spam

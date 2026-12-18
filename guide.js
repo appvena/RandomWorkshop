@@ -7,8 +7,8 @@ export const GUIDE = [
     <p>Urutan kerja harian dari buka bengkel sampai tutup:</p>
     <ol class="flow">
       <li><b>Buka kas</b> — kasir menghitung uang modal di laci lalu <i>Buka Kas</i> (muncul otomatis saat login). Tanpa kas dibuka, kasir tidak bisa menerima pembayaran.</li>
-      <li><b>Motor datang / booking</b> — buka <a href="#servis-baru">Servis Baru</a>, atau dari <a href="#booking">Booking</a> tekan <i>Buat Work Order</i>.</li>
-      <li><b>Isi data</b> — ketik no. polisi; jika motor pernah servis, data motor & pemilik terisi otomatis. Isi keluhan & pilih mekanik.</li>
+      <li><b>Kendaraan datang / booking</b> — buka <a href="#servis-baru">Servis Baru</a>, atau dari <a href="#booking">Booking</a> tekan <i>Buat Work Order</i>.</li>
+      <li><b>Isi data</b> — ketik no. polisi; jika kendaraan pernah servis, data kendaraan & pemilik terisi otomatis. Isi keluhan & pilih mekanik.</li>
       <li><b>Mulai Kerjakan</b> — status jadi <i>Dikerjakan</i>. Tambahkan <b>jasa</b> & <b>sparepart</b> yang dipakai.</li>
       <li><b>Tandai Selesai</b> — stok sparepart terpotong otomatis. Kirim kabar via tombol <i>Kabari Pelanggan (WA)</i>.</li>
       <li><b>Terima Pembayaran</b> — pilih metode, isi uang diterima, simpan. Status jadi <i>Lunas</i>.</li>
@@ -25,16 +25,16 @@ export const GUIDE = [
       <li><b>Status kas</b> — "Kas buka sejak …" atau "Kas belum dibuka" (tombol ke Kas Harian). Peringatan kuning bila kas kemarin belum ditutup.</li>
       <li><b>Pengingat gajian</b> (Management/Admin) — muncul 3 hari sebelum tanggal gajian.</li>
       <li><b>Ketuk kartu ringkasan</b> untuk melihat rinciannya:
-        <ul><li><b>Pendapatan hari ini</b> — daftar transaksi lunas (jam, motor/pembeli, metode, kasir), total per metode bayar & per jenis (jasa/sparepart).</li>
-        <li><b>Motor masuk hari ini</b> — semua work order hari ini beserta statusnya.</li>
+        <ul><li><b>Pendapatan hari ini</b> — daftar transaksi lunas (jam, kendaraan/pembeli, metode, kasir), total per metode bayar & per jenis (jasa/sparepart).</li>
+        <li><b>Kendaraan masuk hari ini</b> — semua work order hari ini beserta statusnya.</li>
         <li><b>Di bengkel sekarang</b> — dikelompokkan: siap diambil, dikerjakan, antri.</li>
         <li><b>Booking baru</b> — jadwal booking yang belum diproses.</li></ul>
         Ketuk salah satu baris untuk membuka transaksinya.</li>
       <li><b>Pendapatan hari ini</b> — total transaksi yang sudah lunas hari ini.</li>
-      <li><b>Motor masuk hari ini</b> — jumlah work order yang dibuat hari ini.</li>
-      <li><b>Di bengkel sekarang</b> — motor yang masih antri, dikerjakan, atau selesai tapi belum dibayar/diambil.</li>
+      <li><b>Kendaraan masuk hari ini</b> — jumlah work order yang dibuat hari ini.</li>
+      <li><b>Di bengkel sekarang</b> — kendaraan yang masih antri, dikerjakan, atau selesai tapi belum dibayar/diambil.</li>
       <li><b>Booking baru</b> — booking online yang belum ditindaklanjuti.</li>
-      <li><b>Antrean Bengkel</b> — ketuk salah satu motor untuk membuka work order-nya.</li>
+      <li><b>Antrean Bengkel</b> — ketuk salah satu kendaraan untuk membuka work order-nya.</li>
       <li><b>Stok Menipis</b> — sparepart yang stoknya sudah di bawah batas minimum.</li>
     </ul>`,
   },
@@ -45,15 +45,15 @@ export const GUIDE = [
     <ol>
       <li>Tekan <b>Servis Baru</b>.</li>
       <li>Ketik <b>no. polisi</b> lalu pindah kolom. Jika terdaftar, muncul keterangan hijau berisi pemilik & riwayat servis terakhir.</li>
-      <li><b>Wajib diisi:</b> No. Polisi, Nama pelanggan, dan <b>No. HP</b> (dipakai konsumen untuk cek status servis). <b>No. Mesin opsional</b> — bila diisi, sistem mencegah motor yang sama terdaftar dua kali.</li>
+      <li><b>Wajib diisi:</b> No. Polisi, Nama pelanggan, dan <b>No. HP</b> (dipakai konsumen untuk cek status servis). <b>No. Mesin opsional</b> — bila diisi, sistem mencegah kendaraan yang sama terdaftar dua kali.</li>
       <li>Isi nama & no. WhatsApp (untuk kirim kuitansi), keluhan, mekanik, dan estimasi selesai (opsional).</li>
-      <li>Tekan <b>Buat Work Order</b>. Motor baru & pelanggan baru otomatis didaftarkan.</li>
+      <li>Tekan <b>Buat Work Order</b>. Kendaraan baru & pelanggan baru otomatis didaftarkan.</li>
     </ol>
     <h4>No. mesin & pencegahan data dobel</h4>
     <ul>
       <li>Satu no. mesin hanya boleh dimiliki satu kendaraan. Huruf besar/kecil, spasi & tanda strip diabaikan saat dicek.</li>
       <li>Jika no. mesin sudah terdaftar dengan no. polisi lain, muncul peringatan merah dengan 2 pilihan:
-        <b>Ini motor yang sama (pelat berganti)</b> → data motor & riwayat servis tetap satu, no. polisi diperbarui (pelat lama tetap tercatat); atau <b>Saya salah ketik</b>.</li>
+        <b>Ini kendaraan yang sama (pelat berganti)</b> → data kendaraan & riwayat servis tetap satu, no. polisi diperbarui (pelat lama tetap tercatat); atau <b>Saya salah ketik</b>.</li>
       <li>No. mesin tampil di work order, nota, dan kuitansi.</li>
     </ul>
     <h4>Menambah pekerjaan</h4>
@@ -66,15 +66,15 @@ export const GUIDE = [
     <table class="g-tbl"><tr><th>Status</th><th>Arti</th><th>Tombol yang tersedia</th></tr>
       <tr><td>Antri</td><td>Menunggu dikerjakan</td><td>Mulai Kerjakan, Batalkan WO</td></tr>
       <tr><td>Dikerjakan</td><td>Sedang dikerjakan mekanik</td><td>Tandai Selesai, Cetak Estimasi</td></tr>
-      <tr><td>Selesai</td><td>Motor siap diambil, stok sudah terpotong</td><td>Terima Pembayaran, Kabari Pelanggan (WA), Cetak Tagihan, Buka Kembali</td></tr>
+      <tr><td>Selesai</td><td>Kendaraan siap diambil, stok sudah terpotong</td><td>Terima Pembayaran, Kabari Pelanggan (WA), Cetak Tagihan, Buka Kembali</td></tr>
       <tr><td>Lunas</td><td>Sudah dibayar</td><td>Kuitansi PDF & WhatsApp, Cetak Nota</td></tr>
       <tr><td>Batal</td><td>Dibatalkan</td><td>Aktifkan Lagi</td></tr></table>
     <p class="tip"><b>Buka Kembali</b> (dari status Selesai) mengembalikan stok sparepart dan membuka kembali item agar bisa diubah.</p>
     <h4>Mencari data servis</h4>
     <ul>
-      <li>Tab <b>Aktif / Antri / Dikerjakan / Selesai</b> selalu menampilkan semua motor yang masih di bengkel.</li>
+      <li>Tab <b>Aktif / Antri / Dikerjakan / Selesai</b> selalu menampilkan semua kendaraan yang masih di bengkel.</li>
       <li>Tab <b>Lunas / Batal / Semua</b> menampilkan data <b>per periode</b> (default hari ini). Tekan <i>7 hari</i>, <i>Bulan ini</i>, atau pilih tanggal untuk melihat lebih jauh.</li>
-      <li>Cari motor lama: ketik no. polisi di kotak cari, lalu tekan <b>Cari no. polisi di semua tanggal</b>.</li>
+      <li>Cari kendaraan lama: ketik no. polisi di kotak cari, lalu tekan <b>Cari no. polisi di semua tanggal</b>.</li>
     </ul>`,
   },
   {
@@ -226,7 +226,7 @@ export const GUIDE = [
       <li>Bagikan link booking (tombol <b>Salin link booking</b>) ke WhatsApp, Instagram, atau Google Maps. Pelanggan mengisi nama, no. WA, no. polisi, tanggal & jam.</li>
       <li>Satu no. HP hanya bisa booking sekali per tanggal (mencegah dobel/spam).</li>
       <li>Tab <b>Perlu tindakan</b>: booking baru & yang sudah dikonfirmasi. Tab <b>Riwayat</b>: per periode tanggal booking.</li>
-      <li>Tombol: <b>Konfirmasi</b> → <b>WA</b> (kirim konfirmasi ke pelanggan) → saat motor datang tekan <b>Buat Work Order</b> (data terisi otomatis). Atau <b>Tolak</b>.</li>
+      <li>Tombol: <b>Konfirmasi</b> → <b>WA</b> (kirim konfirmasi ke pelanggan) → saat kendaraan datang tekan <b>Buat Work Order</b> (data terisi otomatis). Atau <b>Tolak</b>.</li>
     </ul>
     <h4>Notifikasi booking masuk</h4>
     <ol>
@@ -237,9 +237,21 @@ export const GUIDE = [
     <p class="tip">Lakukan di setiap HP/komputer yang ingin berbunyi. Di iPhone, install aplikasi ke Layar Utama dulu. Notifikasi saat aplikasi benar-benar ditutup memerlukan pengaturan tambahan oleh pengelola sistem.</p>`,
   },
   {
+    id: 'struk', title: 'Struk printer termal (Bluetooth)', icon: 'printer', roles: ['office'],
+    html: `
+    <p>Tombol <b>Struk Termal</b> ada di work order (Antri/Dikerjakan = estimasi, Selesai = tagihan, Lunas = kuitansi) dan di jendela kuitansi.</p>
+    <ol>
+      <li>Pilih <b>jenis struk</b> (khusus Lunas: <i>Kuitansi</i> = bukti bayar, <i>Nota</i> = rincian) dan <b>ukuran kertas</b> 80 mm atau 58 mm/50 mm. Ukuran default diatur di <a href="#pengaturan">Pengaturan › Profil Bengkel</a>.</li>
+      <li><b>Cetak via Bluetooth</b> — langsung dari Chrome (Android/PC) ke printer Bluetooth LE. Pertama kali pilih printer dari daftar; berikutnya otomatis tersambung.</li>
+      <li>Printer tidak muncul? Banyak printer murah hanya Bluetooth klasik → pasang aplikasi <b>RawBT</b> (Play Store), sandingkan printer di RawBT, lalu tekan <b>Cetak via aplikasi RawBT</b>.</li>
+      <li><b>Unduh PDF struk</b> — selebar kertas termal, bisa dibagikan ke aplikasi printer apa pun (termasuk dari iPhone).</li>
+    </ol>
+    <p class="tip">Matikan logo di struk (Pengaturan) bila printer lambat mencetak gambar.</p>`,
+  },
+  {
     id: 'cek-status', title: 'Cek Status Servis untuk konsumen', icon: 'eye', roles: ['office'],
     html: `
-    <p>Konsumen bisa memantau motornya sendiri di <b>halaman depan web</b> (randomworkshop.web.id) dengan memasukkan <b>No. HP</b> dan <b>No. Polisi</b>.</p>
+    <p>Konsumen bisa memantau kendaraannya sendiri di <b>halaman depan web</b> (randomworkshop.web.id) dengan memasukkan <b>No. HP</b> dan <b>No. Polisi</b>.</p>
     <ol>
       <li>Saat membuat work order, <b>isi No. HP pelanggan dengan benar</b> — nomor inilah yang dipakai konsumen untuk mengecek.</li>
       <li>Di work order berstatus <i>Antri</i> / <i>Dikerjakan</i>, tekan <b>Kirim Link Cek Status (WA)</b> agar pelanggan menerima link-nya.</li>
@@ -250,7 +262,7 @@ export const GUIDE = [
       <li>Yang <b>tidak</b> tampil: harga modal, komisi, catatan internal.</li>
       <li>Penjualan sparepart tanpa servis dan work order tanpa No. HP tidak muncul di halaman ini.</li>
     </ul>
-    <p class="tip">Pesan WA "motor selesai" juga otomatis menyertakan link cek status.</p>`,
+    <p class="tip">Pesan WA "kendaraan selesai" juga otomatis menyertakan link cek status.</p>`,
   },
   {
     id: 'pengingat', title: 'Pengingat Servis (WhatsApp)', icon: 'bell', roles: ['office'],
@@ -259,7 +271,7 @@ export const GUIDE = [
     <ol>
       <li>Buka menu <b>Pengingat Servis</b> (angka merah = jumlah konsumen yang perlu diingatkan). Dashboard juga menampilkan jumlahnya.</li>
       <li>Tab <b>Perlu diingatkan</b> berisi konsumen yang servis terakhirnya sudah lewat batas hari (default 60 hari), diurutkan dari yang paling lama.</li>
-      <li>Tekan <b>Kirim WA</b> → WhatsApp terbuka dengan pesan yang sudah terisi (nama, no. polisi, motor, servis terakhir & link booking) → tekan kirim → kembali ke aplikasi.</li>
+      <li>Tekan <b>Kirim WA</b> → WhatsApp terbuka dengan pesan yang sudah terisi (nama, no. polisi, kendaraan, servis terakhir & link booking) → tekan kirim → kembali ke aplikasi.</li>
       <li>Konsumen otomatis pindah ke tab <b>Sudah diingatkan</b> sehingga tidak terkirim dua kali. Setelah konsumen servis lagi, ia akan muncul kembali saat jatuh tempo berikutnya.</li>
     </ol>
     <ul>
@@ -279,8 +291,8 @@ export const GUIDE = [
     html: `
     <ul>
       <li>Halaman menampilkan <b>50 pelanggan terbaru</b>. Untuk pelanggan lain, ketik <b>nama</b>, <b>no. HP</b>, atau <b>no. polisi</b> lalu tekan <b>Cari</b>.</li>
-      <li>Buka pelanggan untuk melihat riwayat servis, total belanja, dan daftar motornya.</li>
-      <li><b>+ Kendaraan</b> untuk menambah motor milik pelanggan yang sama. No. mesin <b>opsional</b>; bila diisi tidak boleh sama dengan kendaraan lain.</li>
+      <li>Buka pelanggan untuk melihat riwayat servis, total belanja, dan daftar kendaraannya.</li>
+      <li><b>+ Kendaraan</b> untuk menambah kendaraan milik pelanggan yang sama. No. mesin <b>opsional</b>; bila diisi tidak boleh sama dengan kendaraan lain.</li>
       <li>Kasir dapat menambah & mengubah data. Hapus pelanggan: Admin (jika belum punya riwayat) atau Management.</li>
     </ul>
     <p class="tip">Pelanggan baru biasanya tidak perlu ditambah manual — otomatis terdaftar saat membuat work order.</p>`,
@@ -301,7 +313,7 @@ export const GUIDE = [
     <p>Hasil: stok bertambah <b>dan</b> otomatis tercatat di Pengeluaran sebagai <i>Pembelian Sparepart</i>. <b>Jangan</b> input belanja sparepart lagi di menu Pengeluaran.</p>
     <h4>Sparepart baru</h4>
     <p>Tekan <b>+ Sparepart</b>: isi kode, nama, kategori, harga beli (modal), harga jual, stok, dan stok minimum (batas peringatan).</p>
-    <h4>Part yang dibeli dari luar untuk satu motor</h4>
+    <h4>Part yang dibeli dari luar untuk satu kendaraan</h4>
     <ol>
       <li>Daftarkan di Sparepart dengan stok 0 (sekali saja untuk part yang sama).</li>
       <li>Masukkan ke work order (abaikan peringatan stok).</li>
@@ -379,7 +391,7 @@ export const GUIDE = [
       <li>Komisi dihitung otomatis dari servis <b>lunas</b>: nilai jasa × % komisi jasa (+ nilai sparepart × % komisi sparepart bila diisi). Persentase dikunci saat pembayaran.</li>
       <li>Pilih periode (default bulan ini) untuk melihat total, sudah dibayar, dan sisa per mekanik.</li>
       <li><b>Bayar</b> → isi jumlah → tersimpan & otomatis tercatat di Pengeluaran.</li>
-      <li><b>Rincian</b> (komisi per motor), <b>PDF</b> (laporan mekanik), <b>Slip WA</b> (kirim slip ke WhatsApp mekanik).</li>
+      <li><b>Rincian</b> (komisi per kendaraan), <b>PDF</b> (laporan mekanik), <b>Slip WA</b> (kirim slip ke WhatsApp mekanik).</li>
     </ul>`,
   },
   {
@@ -461,16 +473,16 @@ export const GUIDE = [
     id: 'mek-beranda', title: 'Beranda', icon: 'dashboard', roles: ['mekanik'],
     html: `
     <ul>
-      <li>Tanda <b>● LIVE</b>: data berubah sendiri saat kasir menugaskan motor kepada Anda.</li>
+      <li>Tanda <b>● LIVE</b>: data berubah sendiri saat kasir menugaskan kendaraan kepada Anda.</li>
       <li><b>Komisi bulan ini</b>, <b>Sedang dikerjakan</b>, <b>Selesai hari ini</b>, dan <b>Perkiraan penghasilan</b> (gaji pokok + komisi).</li>
-      <li><b>Pekerjaan Aktif</b>: ketuk motor untuk melihat keluhan, konsumen, dan item pekerjaan.</li>
+      <li><b>Pekerjaan Aktif</b>: ketuk kendaraan untuk melihat keluhan, konsumen, dan item pekerjaan.</li>
     </ul>`,
   },
   {
     id: 'mek-pekerjaan', title: 'Pekerjaan Saya', icon: 'wrench', roles: ['mekanik'],
     html: `
     <ul>
-      <li>Daftar motor & konsumen yang Anda servis. Default hari ini; tekan <b>7 hari</b> / <b>Bulan ini</b> / pilih tanggal.</li>
+      <li>Daftar kendaraan & konsumen yang Anda servis. Default hari ini; tekan <b>7 hari</b> / <b>Bulan ini</b> / pilih tanggal.</li>
       <li>Tab Aktif / Selesai / Lunas untuk menyaring. Ketuk baris untuk rincian.</li>
       <li>Komisi bertanda * adalah perkiraan — dihitung pasti setelah servis lunas.</li>
       <li>Tombol <b>PDF</b> mengunduh laporan pekerjaan periode yang dipilih.</li>
@@ -481,7 +493,7 @@ export const GUIDE = [
     html: `
     <ul>
       <li>Rincian gaji pokok, komisi jasa (dan sparepart bila ada), total penghasilan, yang <b>sudah diterima</b>, dan <b>sisa</b>.</li>
-      <li><b>Komisi per Motor</b>: setiap motor lunas beserta komisinya.</li>
+      <li><b>Komisi per Kendaraan</b>: setiap kendaraan lunas beserta komisinya.</li>
       <li><b>Unduh PDF</b>: slip/laporan penghasilan untuk disimpan.</li>
     </ul>
     <p class="tip">Ada selisih? Hubungi management dengan menunjukkan PDF periode tersebut.</p>`,
@@ -503,7 +515,7 @@ export const GUIDE = [
     html: `
     <table class="g-tbl"><tr><th>Masalah</th><th>Solusi</th></tr>
       <tr><td>Data kemarin / bulan lalu tidak muncul</td><td>Hampir semua halaman default <b>hari ini</b>. Tekan 7 hari / Bulan ini atau pilih tanggal.</td></tr>
-      <tr><td>Motor lama tidak ketemu saat dicari</td><td>Ketik no. polisi lengkap lalu tekan <i>Cari no. polisi di semua tanggal</i>. Data lama dirapikan otomatis saat Management/Admin login setelah update.</td></tr>
+      <tr><td>Kendaraan lama tidak ketemu saat dicari</td><td>Ketik no. polisi lengkap lalu tekan <i>Cari no. polisi di semua tanggal</i>. Data lama dirapikan otomatis saat Management/Admin login setelah update.</td></tr>
       <tr><td>Stok minus</td><td>Sparepart dipakai melebihi stok. Admin menambah lewat +Stok sesuai barang yang dibeli.</td></tr>
       <tr><td>Tampilan belum berubah setelah update</td><td>Tutup lalu buka lagi aplikasi / tarik layar untuk memuat ulang.</td></tr>
       <tr><td>Notifikasi booking tidak bunyi</td><td>Pengaturan › Notifikasi Booking → Aktifkan → Tes. Pastikan izin notifikasi browser tidak diblokir & HP tidak dalam mode senyap.</td></tr>
