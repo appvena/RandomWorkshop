@@ -1,5 +1,5 @@
 // Service worker — Random Workshop · Copyright © SRISP 2026
-const CACHE = 'randomworkshop-v3.1.0';
+const CACHE = 'randomworkshop-v3.2.1';
 // Hanya file kecil halaman konsumen yang dipasang di awal (±150 KB) supaya ringan di HP.
 // File aplikasi staf & library PDF baru diunduh/di-cache saat benar-benar dipakai.
 const SHELL = [

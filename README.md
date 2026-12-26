@@ -261,7 +261,6 @@ Wajib: tempel ulang `firestore.rules` › **Publish** (koleksi baru `tracking`).
 - **randomworkshop.web.id** (index.html) = halaman konsumen untuk cek status kendaraan. Staf masuk lewat tombol kecil **Staf** (→ `staf.html`), pemilik lewat **Management**.
 - Staf yang memasang aplikasi di HP: buka `staf.html` lalu **Install Aplikasi** — muncul sebagai "RW Staf", terpisah dari aplikasi konsumen.
 - Halaman konsumen & kuitansi membaca data lewat Firestore REST API (tanpa SDK) agar ringan. Jika kelak mengaktifkan **App Check enforcement** untuk Firestore, halaman ini perlu disesuaikan.
-- Layar penuh: aktif otomatis setelah sentuhan/klik pertama (aturan browser). Di iPhone, layar penuh hanya bisa lewat **Bagikan › Tambah ke Layar Utama**.
 
 ## Pembaruan v3.2
 Wajib: tempel ulang `firestore.rules` › **Publish** (kolom baru `jenisKend` untuk booking & cek status).

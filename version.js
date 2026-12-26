@@ -1,6 +1,7 @@
 // Riwayat versi — Random Workshop · Copyright © SRISP 2026
-export const VERSION = '3.2.0';
+export const VERSION = '3.2.1';
 export const CHANGELOG = [
+  { v: '3.2.1', d: '18 Des 2026', items: ['Cap LUNAS kuitansi diganti model stempel karet merah', 'Layar penuh otomatis di browser dihapus'] },
   { v: '3.2.0', d: '18 Des 2026', items: [
     'Bengkel Motor & Mobil: pilihan jenis kendaraan (Motor/Mobil) di Servis Baru, data kendaraan, booking online, nota, kuitansi & cek status',
     'Struk printer termal 80 mm (default) & 58 mm/50 mm: cetak Bluetooth langsung dari Chrome, via aplikasi RawBT, PDF struk, atau printer sistem',
